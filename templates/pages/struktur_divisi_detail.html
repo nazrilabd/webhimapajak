@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ divisi_nama }} - Anggota Divisi - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+
+{% block content %}
+<!-- Header Hero -->
+<div class="bg-brand-navy text-white py-14 border-b border-brand-navyLight">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <a href="{% url 'struktur' %}{% if selected_periode %}?periode={{ selected_periode.id }}{% endif %}" class="inline-flex items-center gap-2 text-xs font-bold text-brand-yellow hover:underline mb-4">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>Kembali ke Bagan Struktur</span>
+    </a>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 bg-brand-yellow text-brand-navy text-[11px] font-black px-3 py-1 rounded-full uppercase tracking-wider mb-2">
+          <i class="fa-solid fa-layer-group"></i> Divisi {{ kode }}
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-black mt-1">{{ divisi_nama }}</h1>
+        <p class="text-slate-300 text-sm mt-2 max-w-2xl">
+          {% if divisi_obj and divisi_obj.deskripsi %}
+            {{ divisi_obj.deskripsi }}
+          {% else %}
+            Daftar lengkap pimpinan dan seluruh anggota {{ divisi_nama }}{% if selected_periode %} pada periode {{ selected_periode.tahun_periode }} ({{ selected_periode.nama_kabinet }}){% endif %}.
+          {% endif %}
+        </p>
+      </div>
+      {% if arsip_list %}
+      <div class="bg-white/10 border border-white/15 rounded-2xl p-3 text-xs">
+        <label for="divisi-periode-select" class="block text-[10px] font-bold uppercase text-brand-yellow mb-1">Pilih Periode</label>
+        <select id="divisi-periode-select" onchange="if(this.value){ window.location.href='?periode=' + this.value; }" class="px-3 py-2 rounded-xl bg-brand-navyDark text-white border border-white/20 font-bold text-xs focus:outline-none">
+          {% for ar in arsip_list %}
+          <option value="{{ ar.id }}" {% if selected_periode and selected_periode.id == ar.id %}selected{% endif %}>
+            {{ ar.tahun_periode }} - {{ ar.nama_kabinet }}{% if ar.aktif %} (Aktif){% endif %}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+
+  <!-- Pengurus Struktural Divisi -->
+  <div class="space-y-4">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-xl font-black text-brand-navy">Pengurus & Staf Divisi ({{ pengurus_divisi|length }})</h2>
+        <p class="text-xs text-slate-500">Daftar pengurus struktural yang bertugas di {{ divisi_nama }}{% if selected_periode %} ({{ selected_periode.tahun_periode }}){% endif %}.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {% for p in pengurus_divisi %}
+      <div class="bg-white rounded-3xl p-6 border {% if p.level == 3 %}border-2 border-brand-yellow shadow-md{% else %}border-slate-200 shadow-sm{% endif %} text-center group hover:-translate-y-1 transition duration-300">
+        <div class="w-28 h-28 rounded-2xl overflow-hidden mx-auto mb-4 border border-slate-200 shadow">
+          <img src="{{ p.get_foto }}" alt="{{ p.nama }}" class="w-full h-full object-cover group-hover:scale-105 transition">
+        </div>
+        <span class="bg-brand-navy text-brand-yellow text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">{{ p.jabatan }}</span>
+        <h3 class="font-black text-base text-brand-navy mt-2">{{ p.nama }}</h3>
+        <p class="text-xs text-slate-500 font-mono">NIM: {{ p.nim }}</p>
+        <div class="inline-block bg-slate-100 text-slate-600 text-[10px] font-bold px-2.5 py-0.5 rounded mt-1">{{ p.level_nama }}</div>
+        {% if p.bio %}
+        <p class="text-[11px] text-slate-600 mt-2 italic bg-slate-50 p-2 rounded-lg">"{{ p.bio }}"</p>
+        {% endif %}
+      </div>
+      {% empty %}
+      <div class="col-span-full text-center py-12 text-slate-400 bg-white rounded-3xl border border-slate-200">
+        <i class="fa-solid fa-users-slash text-3xl text-slate-300 mb-2"></i>
+        <p class="font-bold text-sm">Belum ada pengurus terdaftar pada divisi ini untuk periode yang dipilih.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Anggota / Mahasiswa Terdaftar di Divisi ini (jika ada di tabel Anggota) -->
+  {% if anggota_divisi %}
+  <div class="space-y-4">
+    <div>
+      <h2 class="text-xl font-black text-brand-navy">Mahasiswa / Anggota Divisi ({{ anggota_divisi|length }})</h2>
+      <p class="text-xs text-slate-500">Data mahasiswa yang terdaftar pada peminatan/divisi {{ divisi_nama }}.</p>
+    </div>
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs text-slate-700">
+          <thead class="bg-slate-50 font-bold uppercase text-slate-500 border-b border-slate-200">
+            <tr>
+              <th class="py-3.5 px-4">NIM</th>
+              <th class="py-3.5 px-4">Nama Lengkap</th>
+              <th class="py-3.5 px-4">Angkatan</th>
+              <th class="py-3.5 px-4">Jabatan / Keterangan</th>
+              <th class="py-3.5 px-4">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for m in anggota_divisi %}
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-3 px-4 font-mono font-bold text-brand-navy">{{ m.nim }}</td>
+              <td class="py-3 px-4 font-bold text-brand-navy">{{ m.nama }}</td>
+              <td class="py-3 px-4">{{ m.angkatan }}</td>
+              <td class="py-3 px-4">{{ m.jabatan }}</td>
+              <td class="py-3 px-4">
+                <span class="px-2.5 py-1 rounded-full text-[10px] font-bold {% if m.status == 'Aktif' %}bg-emerald-100 text-emerald-800{% else %}bg-slate-100 text-slate-700{% endif %}">
+                  {{ m.status }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

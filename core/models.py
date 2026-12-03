@@ -60,6 +60,24 @@ class ArsipPeriode(models.Model):
         return f"{self.tahun_periode} - {self.nama_kabinet}"
 
 
+class LevelStruktur(models.Model):
+    """Level hierarki dalam bagan struktur organisasi (dinamis, bisa CRUD)."""
+    nomor = models.PositiveIntegerField(unique=True)  # 1, 2, 3, 4, ...
+    nama = models.CharField(max_length=150)  # e.g. "Pucuk Pimpinan", "BPH", "Kepala Divisi", "Staf"
+    deskripsi = models.TextField(blank=True, default='')
+    warna = models.CharField(max_length=50, blank=True, default='')  # CSS color class hint
+    ikon = models.CharField(max_length=50, blank=True, default='')  # e.g. "⭐", "🔷", "🔶", "🟢"
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['nomor']
+        verbose_name = 'Level Struktur'
+        verbose_name_plural = 'Level Struktur'
+
+    def __str__(self):
+        return f"Level {self.nomor} - {self.nama}"
+
+
 class DivisiStruktur(models.Model):
     kode = models.CharField(max_length=50, unique=True)
     nama = models.CharField(max_length=150)

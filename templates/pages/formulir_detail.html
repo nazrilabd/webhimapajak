@@ -1,0 +1,250 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ formulir.judul }} - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+
+{% block content %}
+<div class="bg-brand-navy text-white py-12 border-b border-brand-navyLight">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6">
+    <a href="{% url 'formulir' %}" class="inline-flex items-center gap-2 text-xs font-bold text-brand-yellow hover:underline mb-4">
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>Kembali ke Daftar Formulir</span>
+    </a>
+    <div class="flex flex-wrap items-center gap-2 mb-2">
+      <span class="bg-brand-yellow text-brand-navy text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
+        {{ formulir.kategori }}
+      </span>
+      <span class="{% if formulir.is_active %}bg-emerald-500/20 text-emerald-300 border border-emerald-400/30{% else %}bg-rose-500/20 text-rose-300 border border-rose-400/30{% endif %} text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+        {% if formulir.is_active %}Formulir Terbuka{% else %}Formulir Ditutup{% endif %}
+      </span>
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-black">{{ formulir.judul }}</h1>
+    <p class="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed">{{ formulir.deskripsi }}</p>
+    <div class="mt-4 flex flex-wrap items-center gap-4 text-[11px] text-slate-300">
+      <span><i class="fa-solid fa-calendar-xmark text-brand-yellow mr-1"></i> Batas: {{ formulir.deadline|date:"d M Y"|default:"Tidak ada batas" }}</span>
+      <span><i class="fa-solid fa-users text-brand-yellow mr-1"></i> Kuota: {{ formulir.kuota }} Peserta</span>
+      <span><i class="fa-solid fa-inbox text-brand-yellow mr-1"></i> Terisi: {{ formulir.total_respon }} Pendaftar</span>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+  {% if formulir.is_active %}
+  <div id="gform-page-card" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-lg">
+    <form id="dedicated-gform" onsubmit="handleDedicatedGformSubmit(event)" enctype="multipart/form-data" class="space-y-4 text-xs">
+      {% csrf_token %}
+      <input type="hidden" name="form_id" value="{{ formulir.id }}">
+
+      <div class="border-b border-slate-100 pb-3">
+        <h2 class="text-base font-black text-brand-navy">Identitas Pendaftar</h2>
+        <p class="text-[11px] text-slate-400">Lengkapi data diri Anda dengan benar sebelum mengisi pertanyaan di bawah.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
+          <input type="text" name="nama_lengkap" required placeholder="Contoh: Rian Anggara" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">NIM <span class="text-rose-500">*</span></label>
+          <input type="text" name="nim" required placeholder="Contoh: 24141010099" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:outline-none focus:border-brand-navy">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Program Studi / Fakultas</label>
+          <input type="text" name="prodi_fakultas" value="Perpajakan / FEB" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">No. WhatsApp</label>
+          <input type="text" name="no_whatsapp" placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:outline-none focus:border-brand-navy">
+        </div>
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Email Aktif</label>
+        <input type="email" name="email" placeholder="nama@email.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
+      </div>
+
+      <!-- Dynamic Questions Container -->
+      <div id="dedicated-gform-questions" class="space-y-4 pt-2"></div>
+
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Berkas Lampiran (Opsional)</label>
+        <input type="file" name="berkas" class="w-full text-slate-500 text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-brand-navy hover:file:bg-slate-200">
+      </div>
+
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
+        <textarea name="catatan" rows="2" placeholder="Tuliskan catatan jika ada..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy"></textarea>
+      </div>
+
+      <div class="pt-3">
+        <button type="submit" id="btn-submit-dedicated-gform" class="w-full py-3 bg-brand-navy hover:bg-brand-navyLight text-white font-black text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-paper-plane text-brand-yellow"></i>
+          <span>Kirim Jawaban Formulir</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Success State -->
+  <div id="gform-page-success" class="hidden bg-white rounded-3xl p-8 border border-emerald-200 shadow-lg text-center space-y-4">
+    <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl mx-auto">
+      <i class="fa-solid fa-circle-check"></i>
+    </div>
+    <h2 class="text-xl font-black text-brand-navy">Jawaban Berhasil Dikirim!</h2>
+    <p id="gform-success-msg" class="text-xs text-slate-600 max-w-md mx-auto">Terima kasih telah mengisi formulir ini. Data Anda telah tersimpan di database.</p>
+    <div class="flex flex-wrap justify-center gap-3 pt-2">
+      <button type="button" onclick="window.location.reload()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-brand-navy font-bold text-xs rounded-xl transition">
+        Isi Lagi
+      </button>
+      <a href="{% url 'formulir' %}" class="px-5 py-2.5 bg-brand-navy hover:bg-brand-navyLight text-white font-bold text-xs rounded-xl transition">
+        Kembali ke Daftar Formulir
+      </a>
+    </div>
+  </div>
+  {% else %}
+  <div class="bg-white rounded-3xl p-10 border border-rose-200 shadow-sm text-center space-y-3">
+    <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto">
+      <i class="fa-solid fa-lock"></i>
+    </div>
+    <h2 class="text-lg font-black text-brand-navy">Formulir Sudah Ditutup</h2>
+    <p class="text-xs text-slate-500 max-w-md mx-auto">Mohon maaf, formulir <strong>{{ formulir.judul }}</strong> saat ini sudah tidak menerima respon baru.</p>
+    <div class="pt-2">
+      <a href="{% url 'formulir' %}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-navy text-white font-bold text-xs rounded-xl">
+        <i class="fa-solid fa-arrow-left"></i> Lihat Formulir Lainnya
+      </a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const DEDICATED_QUESTIONS = {{ questions_json|safe }};
+
+  function renderDedicatedQuestions() {
+    const container = document.getElementById('dedicated-gform-questions');
+    if (!container || !DEDICATED_QUESTIONS || DEDICATED_QUESTIONS.length === 0) return;
+
+    const header = document.createElement('div');
+    header.className = 'flex items-center justify-between border-t border-slate-100 pt-4';
+    header.innerHTML = `
+      <div>
+        <h2 class="text-base font-black text-brand-navy">Pertanyaan Formulir</h2>
+        <p class="text-[11px] text-slate-400">Silakan jawab pertanyaan berikut sesuai instruksi.</p>
+      </div>
+      <span class="text-[10px] text-slate-500 font-mono bg-slate-100 px-2.5 py-1 rounded-full">${DEDICATED_QUESTIONS.length} Pertanyaan</span>
+    `;
+    container.appendChild(header);
+
+    DEDICATED_QUESTIONS.forEach((q, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2 text-xs';
+
+      const reqStar = q.required ? '<span class="text-rose-500 font-bold">*</span>' : '<span class="text-slate-400 font-normal">(Opsional)</span>';
+      const labelHtml = `<label class="block font-bold text-slate-800">${idx + 1}. ${escapeHtml(q.label || ('Pertanyaan ' + (idx + 1)))} ${reqStar}</label>`;
+
+      let inputHtml = '';
+      const qName = q.id || ('q_' + idx);
+
+      if (q.tipe === 'textarea') {
+        inputHtml = `<textarea name="${qName}" rows="3" placeholder="Tuliskan jawaban Anda..." class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-navy" ${q.required ? 'required' : ''}></textarea>`;
+      } else if (q.tipe === 'radio') {
+        const opts = (q.options || []).map((opt, oIdx) => `
+          <label class="flex items-center gap-2.5 font-medium text-slate-700 cursor-pointer p-1.5 rounded-lg hover:bg-white">
+            <input type="radio" name="${qName}" value="${escapeHtml(opt)}" class="text-blue-600 focus:ring-blue-500" ${oIdx === 0 && q.required ? 'required' : ''}>
+            <span>${escapeHtml(opt)}</span>
+          </label>
+        `).join('');
+        inputHtml = `<div class="space-y-1 mt-1">${opts}</div>`;
+      } else if (q.tipe === 'checkbox') {
+        const opts = (q.options || []).map(opt => `
+          <label class="flex items-center gap-2.5 font-medium text-slate-700 cursor-pointer p-1.5 rounded-lg hover:bg-white">
+            <input type="checkbox" name="${qName}" value="${escapeHtml(opt)}" class="rounded text-blue-600 focus:ring-blue-500">
+            <span>${escapeHtml(opt)}</span>
+          </label>
+        `).join('');
+        inputHtml = `<div class="space-y-1 mt-1">${opts}</div>`;
+      } else if (q.tipe === 'select') {
+        const opts = (q.options || []).map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('');
+        inputHtml = `
+          <select name="${qName}" class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-navy" ${q.required ? 'required' : ''}>
+            <option value="">-- Pilih Opsi --</option>
+            ${opts}
+          </select>
+        `;
+      } else if (q.tipe === 'rating') {
+        inputHtml = `
+          <div class="flex items-center gap-4 py-1">
+            ${[1, 2, 3, 4, 5].map(val => `
+              <label class="flex flex-col items-center gap-1 cursor-pointer">
+                <input type="radio" name="${qName}" value="${val}" ${val === 5 ? 'checked' : ''} class="text-amber-500 focus:ring-amber-400">
+                <span class="text-[11px] font-bold text-slate-600">${val} ⭐</span>
+              </label>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        inputHtml = `<input type="text" name="${qName}" placeholder="Jawaban singkat..." class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-navy" ${q.required ? 'required' : ''}>`;
+      }
+
+      wrap.innerHTML = labelHtml + inputHtml;
+      container.appendChild(wrap);
+    });
+  }
+
+  async function handleDedicatedGformSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    const formData = new FormData(form);
+
+    const customAnswers = {};
+    const inputs = form.querySelectorAll('#dedicated-gform-questions input, #dedicated-gform-questions select, #dedicated-gform-questions textarea');
+    inputs.forEach(inp => {
+      if (!inp.name) return;
+      if (inp.type === 'radio' && !inp.checked) return;
+      if (inp.type === 'checkbox') {
+        if (inp.checked) {
+          if (!customAnswers[inp.name]) customAnswers[inp.name] = [];
+          customAnswers[inp.name].push(inp.value);
+        }
+        return;
+      }
+      customAnswers[inp.name] = inp.value;
+    });
+    formData.set('jawaban_json', JSON.stringify(customAnswers));
+
+    const btn = document.getElementById('btn-submit-dedicated-gform');
+    const origText = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Mengirim jawaban...</span>';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/api/formulir/submit/', {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-CSRFToken': getCsrfToken() }
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        document.getElementById('gform-page-card').classList.add('hidden');
+        document.getElementById('gform-page-success').classList.remove('hidden');
+        document.getElementById('gform-success-msg').innerText = data.message;
+      } else {
+        alert('Gagal: ' + (data.message || 'Terjadi kesalahan'));
+        btn.innerHTML = origText;
+        btn.disabled = false;
+      }
+    } catch(err) {
+      alert('Terjadi kesalahan jaringan atau server.');
+      btn.innerHTML = origText;
+      btn.disabled = false;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', renderDedicatedQuestions);
+</script>
+{% endblock %}

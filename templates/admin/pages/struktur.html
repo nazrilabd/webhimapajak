@@ -26,6 +26,9 @@
       <button onclick="openManageDivisiModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
         <i class="fa-solid fa-layer-group"></i> Kelola Divisi
       </button>
+      <button onclick="openManageLevelModal()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl shadow transition flex items-center gap-2">
+        <i class="fa-solid fa-stairs"></i> Kelola Level
+      </button>
       <button onclick="openAddStrukturModal()" class="bg-brand-yellow hover:bg-brand-yellowHover text-brand-navy font-black text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center gap-2">
         <i class="fa-solid fa-user-plus"></i> Tambah Pengurus Struktur
       </button>
@@ -96,7 +99,7 @@
           </thead>
           <tbody class="divide-y divide-slate-100" id="bagan-hierarchy-tbody">
             {% for s in struktur_list %}
-            <tr class="hover:bg-slate-50 transition bagan-row" data-id="{{ s.id }}">
+            <tr class="hover:bg-slate-50 transition bagan-row" data-id="{{ s.id }}" data-periode-id="{{ s.periode_id|default:'' }}">
               <!-- Pengurus Identity -->
               <td class="px-4 py-3">
                 <div class="flex items-center gap-3">
@@ -120,10 +123,14 @@
               <!-- Level Dropdown -->
               <td class="px-4 py-3">
                 <select class="bagan-level-select px-3 py-1.5 border border-slate-200 rounded-lg text-xs font-bold text-brand-navy bg-white focus:outline-none focus:border-brand-navy">
+                  {% for lv in level_list %}
+                  <option value="{{ lv.nomor }}" {% if s.level == lv.nomor %}selected{% endif %}>{{ lv.ikon|default:"" }} Level {{ lv.nomor }} ({{ lv.nama }})</option>
+                  {% empty %}
                   <option value="1" {% if s.level == 1 %}selected{% endif %}>⭐ Level 1 (Pucuk Pimpinan / Ketua)</option>
                   <option value="2" {% if s.level == 2 %}selected{% endif %}>🔷 Level 2 (BPH / Pengurus Harian)</option>
                   <option value="3" {% if s.level == 3 %}selected{% endif %}>🔶 Level 3 (Kepala Divisi)</option>
                   <option value="4" {% if s.level >= 4 %}selected{% endif %}>🟢 Level 4 (Staf / Anggota Divisi)</option>
+                  {% endfor %}
                 </select>
               </td>
 
@@ -242,10 +249,14 @@
         <div>
           <label class="block font-bold text-slate-600 mb-1">Tingkat Level Bagan</label>
           <select id="str-level" class="w-full px-3 py-2 border rounded-lg font-bold text-brand-navy">
+            {% for lv in level_list %}
+            <option value="{{ lv.nomor }}" {% if lv.nomor == 3 %}selected{% endif %}>{{ lv.ikon|default:"" }} Level {{ lv.nomor }} ({{ lv.nama }})</option>
+            {% empty %}
             <option value="1">Level 1 (Pucuk Pimpinan / Ketua)</option>
             <option value="2">Level 2 (BPH / Pengurus Harian)</option>
             <option value="3" selected>Level 3 (Kepala Divisi)</option>
             <option value="4">Level 4 (Staf / Anggota)</option>
+            {% endfor %}
           </select>
         </div>
         <div>
@@ -344,10 +355,14 @@
         <div>
           <label class="block font-bold text-slate-600 mb-1">Tingkat Level Bagan</label>
           <select id="edit-str-level" class="w-full px-3 py-2 border rounded-lg font-bold text-brand-navy">
+            {% for lv in level_list %}
+            <option value="{{ lv.nomor }}">{{ lv.ikon|default:"" }} Level {{ lv.nomor }} ({{ lv.nama }})</option>
+            {% empty %}
             <option value="1">Level 1 (Pucuk Pimpinan / Ketua)</option>
             <option value="2">Level 2 (BPH / Pengurus Harian)</option>
             <option value="3">Level 3 (Kepala Divisi)</option>
             <option value="4">Level 4 (Staf / Anggota)</option>
+            {% endfor %}
           </select>
         </div>
         <div>
@@ -494,6 +509,85 @@
         </div>
         {% empty %}
         <div class="text-center py-6 text-slate-400 text-xs">Belum ada divisi terdaftar.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: KELOLA LEVEL STRUKTUR CRUD -->
+<div id="modal-manage-level" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl relative max-h-[90vh] flex flex-col">
+    <button onclick="closeManageLevelModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+
+    <div class="flex items-center gap-2 mb-1">
+      <span class="bg-purple-100 text-purple-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase flex items-center gap-1">
+        <i class="fa-solid fa-stairs"></i> Level Hierarki
+      </span>
+    </div>
+    <h3 class="text-lg font-black text-brand-navy">Kelola Level Hierarki Struktur</h3>
+    <p class="text-xs text-slate-400">Tambah, ubah, atau hapus tingkatan level pada bagan struktur organisasi.</p>
+
+    <form onsubmit="handleSaveLevel(event)" class="mt-4 p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 text-xs">
+      <input type="hidden" id="lvl-id" value="">
+      <div class="flex items-center justify-between">
+        <span id="lvl-mode-title" class="font-bold text-brand-navy flex items-center gap-1.5">
+          <i class="fa-solid fa-plus-circle text-purple-600"></i> Tambah Level Baru
+        </span>
+        <button type="button" id="btn-cancel-edit-lvl" onclick="resetLevelForm()" class="text-[11px] text-slate-500 hover:text-slate-700 hidden">
+          <i class="fa-solid fa-rotate-left"></i> Batal Edit
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nomor Level <span class="text-rose-500">*</span></label>
+          <input type="number" id="lvl-nomor" required min="1" value="1" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-purple-600 font-mono">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nama Level <span class="text-rose-500">*</span></label>
+          <input type="text" id="lvl-nama" required placeholder="Contoh: Kepala Divisi" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-purple-600">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Ikon (Opsional)</label>
+          <input type="text" id="lvl-ikon" placeholder="Contoh: ⭐" class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white focus:outline-none">
+        </div>
+      </div>
+      <div>
+        <label class="block font-bold text-slate-700 mb-1">Deskripsi Level</label>
+        <textarea id="lvl-deskripsi" rows="2" placeholder="Penjelasan peran atau jabatan pada level ini..." class="w-full px-3 py-2 border border-slate-200 rounded-xl bg-white"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="submit" id="btn-save-level" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl transition flex items-center gap-1.5">
+          <i class="fa-solid fa-check"></i> Simpan Level
+        </button>
+      </div>
+    </form>
+
+    <div class="mt-4 flex-1 overflow-y-auto space-y-2 pr-1">
+      <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Daftar Level Terdaftar</div>
+      <div id="level-list-container" class="space-y-2">
+        {% for lv in level_list %}
+        <div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl shadow-sm text-xs">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="bg-purple-50 text-purple-800 font-mono font-bold text-[10px] px-2 py-0.5 rounded">{{ lv.ikon|default:"" }} Level {{ lv.nomor }}</span>
+              <span class="font-bold text-brand-navy">{{ lv.nama }}</span>
+            </div>
+            {% if lv.deskripsi %}<p class="text-[11px] text-slate-400 mt-0.5">{{ lv.deskripsi }}</p>{% endif %}
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="editLevelItem({{ lv.id }})" class="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition" title="Edit">
+              <i class="fa-solid fa-pen-to-square"></i>
+            </button>
+            <button onclick="deleteLevelItem({{ lv.id }}, '{{ lv.nama|escapejs }}')" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition" title="Hapus">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-6 text-slate-400 text-xs">Belum ada level terdaftar.</div>
         {% endfor %}
       </div>
     </div>

@@ -1066,7 +1066,7 @@
 
     // 4. STRUKTUR KEPENGURUSAN
     function filterStrukturByPeriod(periodeId) {
-      const items = document.querySelectorAll('.struktur-item');
+      const items = document.querySelectorAll('.struktur-item, .bagan-row');
       items.forEach(el => {
         const p = el.getAttribute('data-periode-id');
         if (periodeId === 'all' || p === String(periodeId)) {
@@ -1076,6 +1076,13 @@
         }
       });
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const periodFilter = document.getElementById('filter-str-periode');
+      if (periodFilter) {
+        filterStrukturByPeriod(periodFilter.value);
+      }
+    });
 
     async function handleAddStrukturSubmit(e) {
       e.preventDefault();
@@ -1321,6 +1328,145 @@
           refreshDivisiList();
         } else {
           showToast('Error', json.message || 'Gagal menghapus divisi.');
+        }
+      } catch(err) {
+        showToast('Error', 'Gagal menghubungi server.');
+      }
+    }
+
+    // ==================== LEVEL STRUKTUR CRUD ====================
+    function openManageLevelModal() {
+      resetLevelForm();
+      document.getElementById('modal-manage-level').classList.remove('hidden');
+      refreshLevelList();
+    }
+    function closeManageLevelModal() {
+      document.getElementById('modal-manage-level').classList.add('hidden');
+    }
+    function resetLevelForm() {
+      document.getElementById('lvl-id').value = '';
+      document.getElementById('lvl-nomor').value = '';
+      document.getElementById('lvl-nama').value = '';
+      document.getElementById('lvl-ikon').value = '';
+      document.getElementById('lvl-deskripsi').value = '';
+      document.getElementById('lvl-mode-title').innerHTML = '<i class="fa-solid fa-plus-circle text-purple-600"></i> Tambah Level Baru';
+      document.getElementById('btn-save-level').innerHTML = '<i class="fa-solid fa-check"></i> Simpan Level';
+      document.getElementById('btn-cancel-edit-lvl').classList.add('hidden');
+    }
+    async function refreshLevelList() {
+      try {
+        const res = await fetch('/admin-api/level-struktur/list/');
+        const json = await res.json();
+        if (json.status === 'success') {
+          const container = document.getElementById('level-list-container');
+          const optionsHtml = json.data.map(lv => `<option value="${lv.nomor}">${escapeHtml(lv.ikon || '')} Level ${lv.nomor} (${escapeHtml(lv.nama)})</option>`).join('');
+
+          if (container) {
+            if (json.data.length === 0) {
+              container.innerHTML = '<div class="text-center py-6 text-slate-400 text-xs">Belum ada level terdaftar.</div>';
+            } else {
+              container.innerHTML = json.data.map(lv => `
+                <div class="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-xl shadow-sm text-xs">
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="bg-purple-50 text-purple-800 font-mono font-bold text-[10px] px-2 py-0.5 rounded">${escapeHtml(lv.ikon || '')} Level ${lv.nomor}</span>
+                      <span class="font-bold text-brand-navy">${escapeHtml(lv.nama)}</span>
+                    </div>
+                    ${lv.deskripsi ? `<p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(lv.deskripsi)}</p>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="editLevelItem(${lv.id})" class="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition" title="Edit">
+                      <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                    <button type="button" onclick="deleteLevelItem(${lv.id}, '${escapeHtml(lv.nama)}')" class="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition" title="Hapus">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </div>
+                </div>
+              `).join('');
+            }
+          }
+
+          if (json.data.length > 0) {
+            const selectAdd = document.getElementById('str-level');
+            const selectEdit = document.getElementById('edit-str-level');
+            if (selectAdd) {
+              const cur = selectAdd.value;
+              selectAdd.innerHTML = optionsHtml;
+              if (cur) selectAdd.value = cur;
+            }
+            if (selectEdit) {
+              const cur = selectEdit.value;
+              selectEdit.innerHTML = optionsHtml;
+              if (cur) selectEdit.value = cur;
+            }
+            document.querySelectorAll('.bagan-level-select').forEach(sel => {
+              const cur = sel.value;
+              sel.innerHTML = optionsHtml;
+              if (cur) sel.value = cur;
+            });
+          }
+        }
+      } catch(e) {
+        console.error('Error refreshing level list:', e);
+      }
+    }
+    async function handleSaveLevel(e) {
+      e.preventDefault();
+      const id = document.getElementById('lvl-id').value;
+      const formData = new FormData();
+      formData.append('nomor', document.getElementById('lvl-nomor').value);
+      formData.append('nama', document.getElementById('lvl-nama').value.trim());
+      formData.append('ikon', document.getElementById('lvl-ikon').value.trim());
+      formData.append('deskripsi', document.getElementById('lvl-deskripsi').value.trim());
+      addCsrfToFormData(formData);
+
+      const url = id ? `/admin-api/level-struktur/edit/${id}/` : '/admin-api/level-struktur/tambah/';
+      showToast('Menyimpan...', 'Menyimpan level struktur...');
+      try {
+        const res = await fetch(url, { method: 'POST', body: formData, headers: { 'X-CSRFToken': getCsrfToken() } });
+        const json = await res.json();
+        if (json.status === 'success') {
+          showToast('Sukses', json.message);
+          resetLevelForm();
+          refreshLevelList();
+        } else {
+          showToast('Error', json.message || 'Gagal menyimpan level.');
+        }
+      } catch(err) {
+        showToast('Error', 'Gagal menghubungi server.');
+      }
+    }
+    async function editLevelItem(id) {
+      try {
+        const res = await fetch(`/admin-api/level-struktur/edit/${id}/`);
+        const json = await res.json();
+        if (json.status === 'success' && json.data) {
+          const lv = json.data;
+          document.getElementById('lvl-id').value = lv.id;
+          document.getElementById('lvl-nomor').value = lv.nomor;
+          document.getElementById('lvl-nama').value = lv.nama || '';
+          document.getElementById('lvl-ikon').value = lv.ikon || '';
+          document.getElementById('lvl-deskripsi').value = lv.deskripsi || '';
+          document.getElementById('lvl-mode-title').innerHTML = '<i class="fa-solid fa-pen-to-square text-purple-600"></i> Edit Level';
+          document.getElementById('btn-save-level').innerHTML = '<i class="fa-solid fa-check"></i> Simpan Perubahan';
+          document.getElementById('btn-cancel-edit-lvl').classList.remove('hidden');
+          document.getElementById('lvl-nama').focus();
+        }
+      } catch(err) {
+        showToast('Error', 'Gagal memuat detail level.');
+      }
+    }
+    async function deleteLevelItem(id, nama) {
+      if (!confirm(`Hapus level "${nama}"?`)) return;
+      try {
+        const res = await fetch(`/admin-api/level-struktur/hapus/${id}/`, { method: 'POST', headers: { 'X-CSRFToken': getCsrfToken() } });
+        const json = await res.json();
+        if (json.status === 'success') {
+          showToast('Sukses', json.message);
+          refreshLevelList();
+        } else {
+          showToast('Error', json.message || 'Gagal menghapus level.');
         }
       } catch(err) {
         showToast('Error', 'Gagal menghubungi server.');
@@ -2535,4 +2681,85 @@
       } catch(err) {
         showToast('Error', 'Gagal menghubungi server.');
       }
+    }
+
+    // ==================== GFORM COPY LINK & QR CODE ====================
+    let currentQrFormId = null;
+
+    function getFormulirPublicUrl(id) {
+      return `${window.location.origin}/formulir/${id}/`;
+    }
+
+    async function copyFormulirLink(id) {
+      const url = getFormulirPublicUrl(id);
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Link Disalin', `Link formulir berhasil disalin: ${url}`);
+      } catch(err) {
+        const input = document.createElement('input');
+        input.value = url;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+        showToast('Link Disalin', `Link formulir berhasil disalin: ${url}`);
+      }
+    }
+
+    function openFormulirQrModal(id, title) {
+      currentQrFormId = id;
+      const url = getFormulirPublicUrl(id);
+      const titleEl = document.getElementById('qr-form-title');
+      const urlEl = document.getElementById('qr-form-url');
+      const container = document.getElementById('qr-code-container');
+      if (titleEl) titleEl.innerText = title || 'Formulir Online';
+      if (urlEl) urlEl.value = url;
+      if (container) {
+        container.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(container, {
+            text: url,
+            width: 200,
+            height: 200,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        } else {
+          container.innerHTML = '<div class="text-xs text-rose-500 p-4">Library QR Code gagal dimuat.</div>';
+        }
+      }
+      document.getElementById('modal-formulir-qr').classList.remove('hidden');
+    }
+
+    function closeFormulirQrModal() {
+      document.getElementById('modal-formulir-qr').classList.add('hidden');
+    }
+
+    function copyQrFormUrl() {
+      if (currentQrFormId) copyFormulirLink(currentQrFormId);
+    }
+
+    function downloadFormulirQr() {
+      const container = document.getElementById('qr-code-container');
+      if (!container) return;
+      const canvas = container.querySelector('canvas');
+      const img = container.querySelector('img');
+      let dataUrl = null;
+      if (canvas) {
+        dataUrl = canvas.toDataURL('image/png');
+      } else if (img && img.src) {
+        dataUrl = img.src;
+      }
+      if (!dataUrl) {
+        showToast('Error', 'QR Code belum siap untuk diunduh.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `qrcode-formulir-${currentQrFormId || 'form'}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Berhasil', 'QR Code formulir berhasil diunduh!');
     }

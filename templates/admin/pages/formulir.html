@@ -67,6 +67,12 @@
               <button onclick="openFormAnalyticsModal({{ f.id }})" class="flex-1 py-2 px-2.5 bg-brand-yellow hover:bg-brand-yellowHover text-brand-navy rounded-xl text-xs font-black transition flex items-center justify-center gap-1 shadow-sm">
                 <i class="fa-solid fa-chart-pie"></i> Grafik Respon
               </button>
+              <button onclick="copyFormulirLink({{ f.id }})" title="Salin Link Formulir" class="p-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold transition">
+                <i class="fa-solid fa-link"></i>
+              </button>
+              <button onclick="openFormulirQrModal({{ f.id }}, '{{ f.judul|escapejs }}')" title="QR Code & Download" class="p-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl text-xs font-bold transition">
+                <i class="fa-solid fa-qrcode"></i>
+              </button>
               <button onclick="toggleFormulir({{ f.id }})" title="Ubah status buka/tutup" class="p-2 {% if f.is_active %}bg-amber-50 hover:bg-amber-100 text-amber-800{% else %}bg-emerald-50 hover:bg-emerald-100 text-emerald-800{% endif %} rounded-xl text-xs font-bold">
                 <i class="fa-solid {% if f.is_active %}fa-lock{% else %}fa-lock-open{% endif %}"></i>
               </button>
@@ -444,4 +450,38 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL: QR CODE & COPY LINK FORMULIR -->
+  <div id="modal-formulir-qr" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl relative text-center space-y-4">
+      <button onclick="closeFormulirQrModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
+        <i class="fa-solid fa-qrcode"></i> Bagikan Formulir
+      </div>
+      <h3 id="qr-form-title" class="text-base font-black text-brand-navy">Judul Formulir</h3>
+
+      <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-center">
+        <div id="qr-code-container" class="bg-white p-3 rounded-xl shadow-sm"></div>
+      </div>
+
+      <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2 text-xs">
+        <input type="text" id="qr-form-url" readonly class="flex-1 bg-transparent text-slate-600 font-mono text-[11px] focus:outline-none px-1">
+        <button type="button" onclick="copyQrFormUrl()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[11px] transition flex items-center gap-1">
+          <i class="fa-solid fa-copy"></i> Salin
+        </button>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="downloadFormulirQr()" class="flex-1 py-2.5 bg-brand-navy hover:bg-brand-navyLight text-white font-black text-xs rounded-xl transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-download text-brand-yellow"></i> Download QR Code (PNG)
+        </button>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 {% endblock %}

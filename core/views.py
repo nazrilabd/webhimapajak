@@ -13,7 +13,7 @@ from django.db.models import Sum, Count, Q, Avg
 from django.utils import timezone
 
 from .models import (
-    OrganizationProfile, PengurusStruktur, DivisiStruktur, Anggota, ArsipPeriode,
+    OrganizationProfile, PengurusStruktur, DivisiStruktur, LevelStruktur, Anggota, ArsipPeriode,
     ProgramKerja, TransaksiKas, FormulirOnline, KategoriFormulir, ResponFormulir,
     AspirasiMahasiswa, AspirasiFormConfig, Berita, KategoriBerita, GaleriKegiatan, KategoriGaleri, PesanKontak,
     SertifikatDigital, PresensiDigital, AuditLog
@@ -162,19 +162,47 @@ def profil_view(request):
 
 
 def struktur_view(request):
-    active_periode = ArsipPeriode.objects.filter(aktif=True).first()
-    if active_periode:
-        struktur_list = PengurusStruktur.objects.filter(aktif=True, periode=active_periode).select_related('parent', 'periode').order_by('level', 'urutan', 'id')
-        if not struktur_list.exists():
+    arsip_list = list(ArsipPeriode.objects.all().order_by('order_index', '-id'))
+    active_periode = ArsipPeriode.objects.filter(aktif=True).first() or (arsip_list[0] if arsip_list else None)
+    periode_id = request.GET.get('periode')
+    if periode_id:
+        selected_periode = ArsipPeriode.objects.filter(pk=periode_id).first() or active_periode
+    else:
+        selected_periode = active_periode
+
+    if selected_periode:
+        struktur_list = PengurusStruktur.objects.filter(aktif=True, periode=selected_periode).select_related('parent', 'periode').order_by('level', 'urutan', 'id')
+        if not periode_id and not struktur_list.exists():
             struktur_list = PengurusStruktur.objects.filter(aktif=True).select_related('parent', 'periode').order_by('level', 'urutan', 'id')
     else:
         struktur_list = PengurusStruktur.objects.filter(aktif=True).select_related('parent', 'periode').order_by('level', 'urutan', 'id')
 
-    # Pisahkan ke dalam tingkatan hirarki bagan
-    pucuk_pimpinan = [s for s in struktur_list if s.level == 1]
-    bph_list = [s for s in struktur_list if s.level == 2]
-    kadiv_list = [s for s in struktur_list if s.level == 3]
-    staf_list = [s for s in struktur_list if s.level >= 4]
+    # Load dynamic levels & divisions from database
+    level_definitions = list(LevelStruktur.objects.all().order_by('nomor'))
+    level_info = {
+        ld.nomor: {'nama': ld.nama, 'ikon': ld.ikon, 'warna': ld.warna, 'deskripsi': ld.deskripsi}
+        for ld in level_definitions
+    }
+    divisi_map = {d.kode.strip().lower(): d.nama for d in DivisiStruktur.objects.all()}
+
+    # Build hierarchy using dynamic levels
+    # Group pengurus by level
+    level_groups = {}
+    for s in struktur_list:
+        s.divisi_nama = divisi_map.get((s.divisi or '').strip().lower(), s.divisi)
+        s.level_nama = level_info.get(s.level, {}).get('nama', f'Level {s.level}')
+        if s.level not in level_groups:
+            level_groups[s.level] = []
+        level_groups[s.level].append(s)
+
+    # For backward compatibility, still split into named groups
+    pucuk_pimpinan = level_groups.get(1, [])
+    bph_list = level_groups.get(2, [])
+    kadiv_list = level_groups.get(3, [])
+    staf_list = []
+    for lv, members in level_groups.items():
+        if lv >= 4:
+            staf_list.extend(members)
 
     # Pasangkan setiap Kadiv dengan staf/anggotanya
     divisi_cards = []
@@ -183,7 +211,7 @@ def struktur_view(request):
         divisi_cards.append({
             'kadiv': kd,
             'staf': sub_staf,
-            'divisi_nama': kd.divisi
+            'divisi_nama': kd.divisi_nama,
         })
 
     assigned_staf_ids = {st.id for item in divisi_cards for st in item['staf']}
@@ -191,14 +219,60 @@ def struktur_view(request):
 
     context = {
         'active_periode': active_periode,
+        'selected_periode': selected_periode,
+        'arsip_list': arsip_list,
         'struktur_list': struktur_list,
         'pucuk_pimpinan': pucuk_pimpinan,
         'bph_list': bph_list,
         'kadiv_list': kadiv_list,
         'divisi_cards': divisi_cards,
         'orphan_staf': orphan_staf,
+        'level_definitions': level_definitions,
+        'level_info': level_info,
+        'level_1_nama': level_info.get(1, {}).get('nama', 'Pucuk Pimpinan'),
+        'level_2_nama': level_info.get(2, {}).get('nama', 'Badan Pengurus Harian'),
+        'level_4_nama': level_info.get(4, {}).get('nama', 'Pengurus & Staf Pendukung Lainnya'),
     }
     return render(request, 'pages/struktur.html', context)
+
+
+def struktur_divisi_detail_view(request, kode):
+    """Halaman detail divisi yang menampilkan seluruh pengurus & anggota divisi tersebut."""
+    arsip_list = list(ArsipPeriode.objects.all().order_by('order_index', '-id'))
+    active_periode = ArsipPeriode.objects.filter(aktif=True).first() or (arsip_list[0] if arsip_list else None)
+    periode_id = request.GET.get('periode')
+    if periode_id:
+        selected_periode = ArsipPeriode.objects.filter(pk=periode_id).first() or active_periode
+    else:
+        selected_periode = active_periode
+
+    divisi_obj = DivisiStruktur.objects.filter(kode__iexact=kode).first()
+    divisi_nama = divisi_obj.nama if divisi_obj else kode
+
+    qs = PengurusStruktur.objects.filter(aktif=True, divisi__iexact=kode).select_related('parent', 'periode').order_by('level', 'urutan', 'id')
+    if selected_periode:
+        qs = qs.filter(periode=selected_periode)
+
+    level_info = {
+        ld.nomor: ld.nama for ld in LevelStruktur.objects.all().order_by('nomor')
+    }
+    pengurus_divisi = list(qs)
+    for p in pengurus_divisi:
+        p.level_nama = level_info.get(p.level, f'Level {p.level}')
+        p.divisi_nama = divisi_nama
+
+    anggota_divisi = Anggota.objects.filter(divisi__iexact=kode).order_by('nama')
+
+    context = {
+        'kode': kode,
+        'divisi_obj': divisi_obj,
+        'divisi_nama': divisi_nama,
+        'selected_periode': selected_periode,
+        'arsip_list': arsip_list,
+        'pengurus_divisi': pengurus_divisi,
+        'anggota_divisi': anggota_divisi,
+    }
+    return render(request, 'pages/struktur_divisi_detail.html', context)
 
 
 def anggota_view(request):
@@ -303,6 +377,18 @@ def formulir_view(request):
         'formulir_json_data': json.dumps(formulir_json_data),
     }
     return render(request, 'pages/formulir.html', context)
+
+
+def formulir_detail_view(request, pk):
+    """Halaman khusus untuk mengisi masing-masing formulir online (GForm)."""
+    formulir = get_object_or_404(FormulirOnline, pk=pk)
+    questions = formulir.get_questions()
+    context = {
+        'formulir': formulir,
+        'questions': questions,
+        'questions_json': json.dumps(questions),
+    }
+    return render(request, 'pages/formulir_detail.html', context)
 
 
 def aspirasi_view(request):
@@ -683,6 +769,7 @@ def get_admin_full_context(request):
     aspirasi_list = AspirasiMahasiswa.objects.all().order_by('-id')
     anggota_list = Anggota.objects.all().order_by('nama')
     divisi_list = DivisiStruktur.objects.all().order_by('urutan', 'nama')
+    level_list = LevelStruktur.objects.all().order_by('nomor')
     struktur_list = PengurusStruktur.objects.all().select_related('periode', 'parent').order_by('level', 'urutan', 'id')
     arsip_list = ArsipPeriode.objects.all().prefetch_related('pengurus_list').order_by('order_index', '-id')
     proker_list = ProgramKerja.objects.all().order_by('-id')
@@ -936,6 +1023,7 @@ def get_admin_full_context(request):
         'asp_status_counts': asp_status_counts,
         'anggota_list': anggota_list,
         'divisi_list': divisi_list,
+        'level_list': level_list,
         'struktur_list': struktur_list,
         'arsip_list': arsip_list,
         'proker_list': proker_list,
@@ -1478,6 +1566,113 @@ def admin_hapus_divisi_struktur(request, pk):
     log_audit(user_name, 'Hapus Divisi Struktur', f'{div.kode} - {div.nama}', request)
     div.delete()
     return JsonResponse({'status': 'success', 'message': 'Divisi berhasil dihapus.'})
+
+
+# --- LEVEL STRUKTUR CRUD ---
+@admin_required
+def admin_list_level_struktur(request):
+    levels = LevelStruktur.objects.all().order_by('nomor')
+    data = [{
+        'id': lv.id,
+        'nomor': lv.nomor,
+        'nama': lv.nama,
+        'deskripsi': lv.deskripsi,
+        'warna': lv.warna,
+        'ikon': lv.ikon,
+        'total_pengurus': PengurusStruktur.objects.filter(level=lv.nomor).count()
+    } for lv in levels]
+    return JsonResponse({'status': 'success', 'data': data})
+
+
+@admin_required
+def admin_tambah_level_struktur(request):
+    if request.method == 'POST':
+        try:
+            nomor = int(request.POST.get('nomor', '0') or '0')
+        except ValueError:
+            return JsonResponse({'status': 'error', 'message': 'Nomor level harus berupa angka!'}, status=400)
+        nama = request.POST.get('nama', '').strip()
+        deskripsi = request.POST.get('deskripsi', '').strip()
+        warna = request.POST.get('warna', '').strip()
+        ikon = request.POST.get('ikon', '').strip()
+        if not nama or not nomor:
+            return JsonResponse({'status': 'error', 'message': 'Nomor dan Nama level wajib diisi!'}, status=400)
+        if LevelStruktur.objects.filter(nomor=nomor).exists():
+            return JsonResponse({'status': 'error', 'message': f'Level nomor {nomor} sudah ada!'}, status=400)
+        lv = LevelStruktur.objects.create(nomor=nomor, nama=nama, deskripsi=deskripsi, warna=warna, ikon=ikon)
+        user_name = request.user.get_full_name() or request.user.username or 'Admin'
+        log_audit(user_name, 'Tambah Level Struktur', f'Level {lv.nomor} - {lv.nama}', request)
+        return JsonResponse({
+            'status': 'success',
+            'message': f'Level {lv.nomor} ({lv.nama}) berhasil ditambahkan!',
+            'data': {'id': lv.id, 'nomor': lv.nomor, 'nama': lv.nama, 'deskripsi': lv.deskripsi, 'warna': lv.warna, 'ikon': lv.ikon}
+        })
+    return JsonResponse({'status': 'error', 'message': 'Invalid request'}, status=400)
+
+
+@admin_required
+def admin_edit_level_struktur(request, pk):
+    lv = get_object_or_404(LevelStruktur, pk=pk)
+    if request.method == 'GET':
+        return JsonResponse({
+            'status': 'success',
+            'data': {
+                'id': lv.id,
+                'nomor': lv.nomor,
+                'nama': lv.nama,
+                'deskripsi': lv.deskripsi,
+                'warna': lv.warna,
+                'ikon': lv.ikon,
+            }
+        })
+    if request.method == 'POST':
+        try:
+            nomor = int(request.POST.get('nomor', str(lv.nomor)) or str(lv.nomor))
+        except ValueError:
+            nomor = lv.nomor
+        nama = request.POST.get('nama', '').strip()
+        deskripsi = request.POST.get('deskripsi', '').strip()
+        warna = request.POST.get('warna', '').strip()
+        ikon = request.POST.get('ikon', '').strip()
+        if not nama:
+            return JsonResponse({'status': 'error', 'message': 'Nama level wajib diisi!'}, status=400)
+        if LevelStruktur.objects.filter(nomor=nomor).exclude(pk=pk).exists():
+            return JsonResponse({'status': 'error', 'message': f'Level nomor {nomor} sudah digunakan!'}, status=400)
+
+        old_nomor = lv.nomor
+        lv.nomor = nomor
+        lv.nama = nama
+        lv.deskripsi = deskripsi
+        lv.warna = warna
+        lv.ikon = ikon
+        lv.save()
+
+        # Update pengurus if level number changed
+        if old_nomor != nomor:
+            PengurusStruktur.objects.filter(level=old_nomor).update(level=nomor)
+
+        user_name = request.user.get_full_name() or request.user.username or 'Admin'
+        log_audit(user_name, 'Edit Level Struktur', f'ID {pk}: Level {lv.nomor} - {lv.nama}', request)
+        return JsonResponse({
+            'status': 'success',
+            'message': f'Level {lv.nomor} ({lv.nama}) berhasil diperbarui!',
+            'data': {'id': lv.id, 'nomor': lv.nomor, 'nama': lv.nama, 'deskripsi': lv.deskripsi, 'warna': lv.warna, 'ikon': lv.ikon}
+        })
+    return JsonResponse({'status': 'error', 'message': 'Invalid request'}, status=400)
+
+
+@admin_required
+def admin_hapus_level_struktur(request, pk):
+    if request.method not in ('POST', 'DELETE', 'GET'):
+        return JsonResponse({'status': 'error', 'message': 'Method not allowed'}, status=405)
+    lv = get_object_or_404(LevelStruktur, pk=pk)
+    count = PengurusStruktur.objects.filter(level=lv.nomor).count()
+    if count > 0:
+        return JsonResponse({'status': 'error', 'message': f'Tidak bisa menghapus level ini karena masih ada {count} pengurus di level {lv.nomor}!'}, status=400)
+    user_name = request.user.get_full_name() or request.user.username or 'Admin'
+    log_audit(user_name, 'Hapus Level Struktur', f'Level {lv.nomor} - {lv.nama}', request)
+    lv.delete()
+    return JsonResponse({'status': 'success', 'message': f'Level {lv.nomor} berhasil dihapus.'})
 
 
 # --- ARSIP PERIODE KEPENGURUSAN ---
