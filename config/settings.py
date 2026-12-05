@@ -32,6 +32,7 @@ if DEBUG:
     ALLOWED_HOSTS.append('*')
 
 # CSRF trusted origins (wajib untuk Vercel HTTPS)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 CSRF_TRUSTED_ORIGINS = [
     'https://*.vercel.app',
 ]
@@ -65,6 +66,7 @@ INSTALLED_APPS = [
 # MIDDLEWARE
 # ─────────────────────────────────────────────
 MIDDLEWARE = [
+    'django.middleware.gzip.GZipMiddleware',       # kompresi HTML/XML/JSON untuk Core Web Vitals & hemat bandwidth Vercel
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',    # static files di production
     'django.contrib.sessions.middleware.SessionMiddleware',

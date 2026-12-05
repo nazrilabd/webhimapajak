@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block title %}Data Mahasiswa Seluruh Pajak - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Direktori mahasiswa aktif dan alumni Program Studi Perpajakan {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
+{% block og_title %}Data Mahasiswa Seluruh Pajak - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Direktori mahasiswa aktif dan alumni Program Studi Perpajakan {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
 
 {% block content %}
       <div class="bg-brand-navy text-white py-10 sm:py-14">

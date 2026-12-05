@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block title %}{{ formulir.judul }} - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}{{ formulir.deskripsi|truncatechars:160 }}{% endblock %}
+{% block og_title %}{{ formulir.judul }} - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}{{ formulir.deskripsi|truncatechars:160 }}{% endblock %}
 
 {% block content %}
 <div class="bg-brand-navy text-white py-12 border-b border-brand-navyLight">

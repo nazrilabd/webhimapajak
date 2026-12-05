@@ -1,6 +1,11 @@
 {% extends 'base.html' %}
 
-{% block title %}Beranda - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block title %}{{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }} - {{ profile.tagline|default:"Integritas, Profesionalitas, dan Akuntabilitas" }}{% endblock %}
+{% block meta_description %}{{ profile.hero_deskripsi|default:profile.deskripsi|truncatechars:160 }}{% endblock %}
+{% block og_title %}{{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }} - Portal Resmi Mahasiswa Perpajakan{% endblock %}
+{% block og_description %}{{ profile.hero_deskripsi|default:profile.deskripsi|truncatechars:160 }}{% endblock %}
+{% block twitter_title %}{{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block twitter_description %}{{ profile.hero_deskripsi|default:profile.deskripsi|truncatechars:160 }}{% endblock %}
 
 {% block content %}
       

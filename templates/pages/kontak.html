@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block title %}Kontak & Sekretariat - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Hubungi sekretariat {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }} via WhatsApp, email, atau formulir kontak resmi.{% endblock %}
+{% block og_title %}Kontak & Sekretariat - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Hubungi sekretariat {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }} via WhatsApp, email, atau formulir kontak resmi.{% endblock %}
 
 {% block content %}
 <div class="bg-brand-navy text-white py-10 sm:py-14">

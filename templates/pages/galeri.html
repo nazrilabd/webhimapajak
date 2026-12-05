@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block title %}Galeri Dokumentasi Kegiatan - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Dokumentasi foto kegiatan, seminar perpajakan, pelatihan brevet, dan pengabdian masyarakat {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
+{% block og_title %}Galeri Dokumentasi Kegiatan - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Dokumentasi foto kegiatan dan pelatihan {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
 
 {% block content %}
       <div class="bg-brand-navy text-white py-10 sm:py-14">

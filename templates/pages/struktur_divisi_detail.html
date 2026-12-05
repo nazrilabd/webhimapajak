@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block title %}{{ divisi_nama }} - Anggota Divisi - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Daftar pengurus dan tugas pokok divisi {{ divisi_nama }} di {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
+{% block og_title %}{{ divisi_nama }} - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Daftar pengurus dan tugas pokok divisi {{ divisi_nama }} di {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
 
 {% block content %}
 <!-- Header Hero -->

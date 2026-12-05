@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Program Kerja - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block title %}Program Kerja & Agenda Fiskal - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Daftar program kerja, pelatihan Brevet A/B, seminar perpajakan, dan agenda kegiatan {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
+{% block og_title %}Program Kerja - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Daftar program kerja, pelatihan Brevet A/B, seminar perpajakan, dan agenda kegiatan {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
 
 {% block content %}
       <div class="bg-brand-navy text-white py-10 sm:py-14">

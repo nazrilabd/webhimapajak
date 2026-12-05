@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block title %}Semua Kritik, Saran & Aspirasi Mahasiswa - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Arsip publik kritik, saran, dan tanggapan resmi {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }} terhadap aspirasi mahasiswa.{% endblock %}
+{% block og_title %}Semua Kritik, Saran & Aspirasi Mahasiswa - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Arsip publik kritik, saran, dan tanggapan resmi {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
 
 {% block content %}
 <!-- Hero Section -->

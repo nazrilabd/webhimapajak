@@ -272,3 +272,13 @@ Dokumen ini berisi catatan kronologis **40 Prompt & Hasil Eksekusi AI Agent** da
 - Menerapkan pola dual-view (`md:hidden` kartu mobile + `hidden md:block overflow-x-auto` tabel desktop) pada `admin/pages/proker.html`, `admin/pages/anggota.html`, `admin/pages/anggaran.html`, `pages/anggota.html`, dan `pages/anggaran.html`, serta merapikan layout mobile di `admin/pages/berita.html`, `pages/proker.html`, dan `pages/berita.html`.
 - Menambahkan `overflow-x-hidden` di `base.html`, `min-w-0` / `truncate` di `navbar.html`, dan memperbaiki overflow elemen mengambang/grid/dropdown di `beranda.html`, `struktur.html`, `arsip.html`, `profil.html`, `kontak.html`, `aspirasi.html`, dan `galeri.html`.
 - Menjalankan `python manage.py check` (`System check identified no issues (0 silenced).`) serta menyusun dokumentasi `PRD.MD`, `desain.MD`, dan `PROMPTS.MD`.
+### Prompt 41: super seo
+> **Prompt:** " buat supaya super seo walaupun saya pake nya vercel gratisan"
+
+**Hasil AI Agent:**
+  ⎿  ✓ Add dynamic robots.txt and sitemap.xml
+     ✓ Upgrade base.html meta tags and JSON-LD
+     ✓ Fix page-specific SEO and noindex tags
+     ✓ Optimize Vercel free tier caching and GZip
+     ● Add SEO tests and verify
+

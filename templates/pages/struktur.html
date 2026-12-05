@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block title %}Struktur Kepengurusan - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Bagan struktur kepengurusan, divisi, dan jajaran pengurus aktif {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
+{% block og_title %}Struktur Kepengurusan - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Bagan struktur kepengurusan, divisi, dan jajaran pengurus aktif {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
 
 {% block content %}
 <!-- Header Hero -->

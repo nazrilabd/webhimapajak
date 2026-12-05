@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Berita & Pengumuman - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block title %}Berita & Pengumuman Perpajakan - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Publikasi siaran pers, artikel analisis kebijakan fiskal, update Coretax DJP, dan pengumuman resmi {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
+{% block og_title %}Berita & Pengumuman - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Publikasi siaran pers, artikel analisis kebijakan fiskal, dan pengumuman resmi {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
 
 {% block content %}
       <div class="bg-brand-navy text-white py-10 sm:py-14">

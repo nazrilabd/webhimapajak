@@ -1,6 +1,9 @@
 {% extends 'base.html' %}
 
 {% block title %}Profil & Visi Misi - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block meta_description %}Mengenal sejarah, visi, misi, makna lambang, dan peran strategis {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }} serta Tax Center Universitas Insan Mandiri.{% endblock %}
+{% block og_title %}Profil & Visi Misi - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
+{% block og_description %}Mengenal sejarah, visi, misi, makna lambang, dan peran strategis {{ profile.nama_organisasi|default:"HIMA Perpajakan UIMANDIRI" }}.{% endblock %}
 
 {% block content %}
 <div class="bg-brand-navy text-white py-10 sm:py-14">
