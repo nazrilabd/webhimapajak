@@ -4,7 +4,7 @@ from decimal import Decimal
 from datetime import date, datetime
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
@@ -726,9 +726,6 @@ def login_view(request):
 
         user = None
         if user_obj:
-            # If the user selected role with dummy placeholder password, use the account password
-            if password == '••••••••••••':
-                password = 'admin123'
             user = authenticate(request, username=user_obj.username, password=password)
 
         if user and user.is_active and (user.is_staff or user.is_superuser):
@@ -1181,11 +1178,52 @@ def admin_tambah_transaksi(request):
         if bukti:
             # Upload to Cloudinary
             trans.bukti_transaksi = bukti
+        bukti_url = request.POST.get('bukti_transaksi_url', '').strip()
+        if bukti_url:
+            trans.bukti_transaksi_url = bukti_url
         trans.save()
 
         user_name = request.user.get_full_name() or request.user.username or 'Bendahara'
         log_audit(user_name, f'Catat Transaksi Kas ({jenis})', f'Kategori: {kategori}, Rp {nominal:,.0f}', request)
         return JsonResponse({'status': 'success', 'message': 'Transaksi kas berhasil dicatat ke database dan bukti diupload ke Cloudinary!'})
+    return JsonResponse({'status': 'error', 'message': 'Invalid request'}, status=400)
+
+
+@admin_required
+def admin_edit_transaksi(request, pk):
+    trans = get_object_or_404(TransaksiKas, pk=pk)
+    if request.method == 'POST':
+        jenis = request.POST.get('jenis', trans.jenis).strip()
+        kategori = request.POST.get('kategori', '').strip()
+        nominal_raw = request.POST.get('nominal', '0').replace('.', '').replace(',', '').strip()
+        nominal = Decimal(nominal_raw or '0')
+        tanggal_str = request.POST.get('tanggal', '').strip()
+        tanggal = datetime.strptime(tanggal_str, '%Y-%m-%d').date() if tanggal_str else trans.tanggal
+        keterangan = request.POST.get('keterangan', '').strip()
+        pj_transaksi = request.POST.get('pj_transaksi', '').strip() or 'Bendahara HIMA'
+
+        if not kategori:
+            return JsonResponse({'status': 'error', 'message': 'Kategori / uraian transaksi wajib diisi!'}, status=400)
+
+        trans.jenis = jenis if jenis in ('MASUK', 'KELUAR') else trans.jenis
+        trans.kategori = kategori
+        trans.nominal = nominal
+        trans.tanggal = tanggal
+        trans.keterangan = keterangan
+        trans.pj_transaksi = pj_transaksi
+
+        if 'bukti_transaksi_url' in request.POST:
+            trans.bukti_transaksi_url = request.POST.get('bukti_transaksi_url', '').strip()
+
+        bukti = request.FILES.get('bukti_transaksi')
+        if bukti:
+            trans.bukti_transaksi = bukti
+
+        trans.save()
+
+        user_name = request.user.get_full_name() or request.user.username or 'Bendahara'
+        log_audit(user_name, f'Edit Transaksi Kas ({trans.jenis})', f'ID {pk}: {trans.kategori}, Rp {trans.nominal:,.0f}', request)
+        return JsonResponse({'status': 'success', 'message': 'Transaksi kas berhasil diperbarui!'})
     return JsonResponse({'status': 'error', 'message': 'Invalid request'}, status=400)
 
 
@@ -2733,11 +2771,90 @@ def admin_update_profil(request):
         if foto_ketua:
             profile.foto_ketua = foto_ketua
 
+        # Home Page Banners & Texts
+        profile.hero_badge = request.POST.get('hero_badge', profile.hero_badge).strip()
+        profile.hero_judul = request.POST.get('hero_judul', profile.hero_judul).strip()
+        profile.hero_deskripsi = request.POST.get('hero_deskripsi', profile.hero_deskripsi).strip()
+        profile.hero_banner_badge = request.POST.get('hero_banner_badge', profile.hero_banner_badge).strip()
+        profile.hero_banner_judul = request.POST.get('hero_banner_judul', profile.hero_banner_judul).strip()
+        profile.hero_banner_deskripsi = request.POST.get('hero_banner_deskripsi', profile.hero_banner_deskripsi).strip()
+        profile.agenda_badge = request.POST.get('agenda_badge', profile.agenda_badge).strip()
+        profile.agenda_judul = request.POST.get('agenda_judul', profile.agenda_judul).strip()
+        profile.agenda_deskripsi = request.POST.get('agenda_deskripsi', profile.agenda_deskripsi).strip()
+        profile.kas_banner_badge = request.POST.get('kas_banner_badge', profile.kas_banner_badge).strip()
+        profile.kas_banner_judul = request.POST.get('kas_banner_judul', profile.kas_banner_judul).strip()
+        profile.kas_banner_deskripsi = request.POST.get('kas_banner_deskripsi', profile.kas_banner_deskripsi).strip()
+
+        if 'hero_banner_url' in request.POST:
+            profile.hero_banner_url = request.POST.get('hero_banner_url', '').strip()
+
+        hero_banner = request.FILES.get('hero_banner')
+        if hero_banner:
+            profile.hero_banner = hero_banner
+
         profile.save()
 
         user_name = request.user.get_full_name() or request.user.username or 'Ketua'
         log_audit(user_name, 'Update Profil Organisasi', profile.nama_organisasi, request)
         return JsonResponse({'status': 'success', 'message': 'Profil organisasi berhasil diperbarui di database Neon PostgreSQL!'})
+    return JsonResponse({'status': 'error', 'message': 'Invalid request'}, status=400)
+
+
+@admin_required
+def admin_update_akun_saya(request):
+    if request.method == 'POST':
+        user = request.user
+        nama = request.POST.get('nama', '').strip()
+        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
+
+        if not username:
+            return JsonResponse({'status': 'error', 'message': 'Username wajib diisi!'}, status=400)
+
+        if User.objects.filter(username__iexact=username).exclude(pk=user.pk).exists():
+            return JsonResponse({'status': 'error', 'message': 'Username sudah digunakan oleh akun lain!'}, status=400)
+
+        if email and User.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+            return JsonResponse({'status': 'error', 'message': 'Email sudah digunakan oleh akun lain!'}, status=400)
+
+        user.first_name = nama
+        user.username = username
+        user.email = email
+        user.save()
+
+        user_name = user.get_full_name() or user.username
+        log_audit(user_name, 'Update Profil Akun Admin', f'{username} ({email})', request)
+        return JsonResponse({'status': 'success', 'message': 'Profil akun admin berhasil disinkronkan dan diperbarui!'})
+    return JsonResponse({'status': 'error', 'message': 'Invalid request'}, status=400)
+
+
+@admin_required
+def admin_ganti_password(request):
+    if request.method == 'POST':
+        user = request.user
+        old_password = request.POST.get('old_password', '')
+        new_password = request.POST.get('new_password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+
+        if not old_password or not new_password or not confirm_password:
+            return JsonResponse({'status': 'error', 'message': 'Semua kolom kata sandi wajib diisi!'}, status=400)
+
+        if not user.check_password(old_password):
+            return JsonResponse({'status': 'error', 'message': 'Kata sandi lama tidak sesuai!'}, status=400)
+
+        if len(new_password) < 6:
+            return JsonResponse({'status': 'error', 'message': 'Kata sandi baru minimal 6 karakter!'}, status=400)
+
+        if new_password != confirm_password:
+            return JsonResponse({'status': 'error', 'message': 'Konfirmasi kata sandi baru tidak cocok!'}, status=400)
+
+        user.set_password(new_password)
+        user.save()
+        update_session_auth_hash(request, user)
+
+        user_name = user.get_full_name() or user.username
+        log_audit(user_name, 'Ganti Password Admin', user.username, request)
+        return JsonResponse({'status': 'success', 'message': 'Kata sandi admin berhasil diperbarui!'})
     return JsonResponse({'status': 'error', 'message': 'Invalid request'}, status=400)
 
 
@@ -2840,122 +2957,3 @@ def admin_hapus_presensi(request, pk):
     log_audit(user_name, 'Hapus Catatan Presensi', f'{pr.nama_lengkap} ({pr.kegiatan})', request)
     pr.delete()
     return JsonResponse({'status': 'success', 'message': 'Catatan presensi berhasil dihapus.'})
-
-
-# --- DOWNLOAD / PRINT LPJ LAPORAN KEUANGAN ---
-def download_lpj_view(request):
-    profile = OrganizationProfile.objects.first()
-    transaksi = TransaksiKas.objects.all().order_by('tanggal')
-    total_masuk = TransaksiKas.objects.filter(jenis='MASUK').aggregate(total=Sum('nominal'))['total'] or Decimal(0)
-    total_keluar = TransaksiKas.objects.filter(jenis='KELUAR').aggregate(total=Sum('nominal'))['total'] or Decimal(0)
-    saldo_kas = total_masuk - total_keluar
-
-    html = f"""
-    <!DOCTYPE html>
-    <html lang="id">
-    <head>
-        <meta charset="UTF-8">
-        <title>Laporan Pertanggungjawaban Keuangan - {profile.nama_organisasi}</title>
-        <style>
-            body {{ font-family: Arial, sans-serif; padding: 30px; color: #1e293b; }}
-            .header {{ text-align: center; border-bottom: 3px double #002B5C; padding-bottom: 15px; margin-bottom: 25px; }}
-            .header h1 {{ margin: 0; color: #002B5C; font-size: 22px; text-transform: uppercase; }}
-            .header p {{ margin: 5px 0 0; font-size: 13px; color: #64748b; }}
-            .summary-box {{ display: flex; gap: 20px; margin-bottom: 25px; }}
-            .card {{ flex: 1; padding: 15px; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; }}
-            .card h3 {{ margin: 0 0 5px; font-size: 11px; text-transform: uppercase; color: #64748b; }}
-            .card p {{ margin: 0; font-size: 18px; font-weight: bold; color: #002B5C; }}
-            table {{ width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 15px; }}
-            th, td {{ border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }}
-            th {{ background-color: #002B5C; color: white; text-transform: uppercase; font-size: 11px; }}
-            tr:nth-child(even) {{ background-color: #f8fafc; }}
-            .text-right {{ text-align: right; }}
-            .masuk {{ color: #059669; font-weight: bold; }}
-            .keluar {{ color: #dc2626; font-weight: bold; }}
-            .footer {{ margin-top: 40px; display: flex; justify-content: space-between; font-size: 12px; }}
-            .sign-box {{ text-align: center; width: 220px; }}
-            .sign-space {{ height: 60px; }}
-            @media print {{
-                body {{ padding: 10px; }}
-                button {{ display: none; }}
-            }}
-        </style>
-    </head>
-    <body>
-        <div style="text-align: right; margin-bottom: 10px;">
-            <button onclick="window.print()" style="padding: 8px 16px; background: #002B5C; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold;">Cetak / Simpan PDF</button>
-        </div>
-        <div class="header">
-            <h1>{profile.nama_organisasi}</h1>
-            <p>LAPORAN PERTANGGUNGJAWABAN ARUS KAS ORGANISASI PERIODE {profile.periode_aktif}</p>
-            <p>{profile.alamat} • Email: {profile.email}</p>
-        </div>
-
-        <div class="summary-box">
-            <div class="card">
-                <h3>Total Penerimaan Kas</h3>
-                <p class="masuk">Rp {total_masuk:,.0f}</p>
-            </div>
-            <div class="card">
-                <h3>Total Pengeluaran Kas</h3>
-                <p class="keluar">Rp {total_keluar:,.0f}</p>
-            </div>
-            <div class="card">
-                <h3>Sisa Saldo Kas Bersih</h3>
-                <p>Rp {saldo_kas:,.0f}</p>
-            </div>
-        </div>
-
-        <table>
-            <thead>
-                <tr>
-                    <th style="width: 35px;">No</th>
-                    <th style="width: 85px;">Tanggal</th>
-                    <th style="width: 80px;">Jenis</th>
-                    <th>Kategori & Keterangan Transaksi</th>
-                    <th style="width: 140px;">Penanggung Jawab</th>
-                    <th class="text-right" style="width: 130px;">Nominal (Rp)</th>
-                </tr>
-            </thead>
-            <tbody>
-    """
-    for idx, t in enumerate(transaksi, 1):
-        color_class = "masuk" if t.jenis == "MASUK" else "keluar"
-        nominal_str = f"+ Rp {t.nominal:,.0f}" if t.jenis == "MASUK" else f"- Rp {t.nominal:,.0f}"
-        html += f"""
-                <tr>
-                    <td>{idx}</td>
-                    <td>{t.tanggal.strftime('%d/%m/%Y')}</td>
-                    <td class="{color_class}">{t.jenis}</td>
-                    <td><strong>{t.kategori}</strong><br><span style="color:#64748b; font-size:11px;">{t.keterangan}</span></td>
-                    <td>{t.pj_transaksi}</td>
-                    <td class="text-right {color_class}">{nominal_str}</td>
-                </tr>
-        """
-
-    html += f"""
-            </tbody>
-            <tfoot>
-                <tr style="background: #f1f5f9; font-weight: bold;">
-                    <td colspan="5" style="text-align: right;">SISA SALDO KAS TERAKHIR:</td>
-                    <td class="text-right" style="color: #002B5C; font-size: 14px;">Rp {saldo_kas:,.0f}</td>
-                </tr>
-            </tfoot>
-        </table>
-
-        <div class="footer">
-            <div class="sign-box">
-                <p>Mengetahui,<br><strong>Ketua Umum HIMA</strong></p>
-                <div class="sign-space"></div>
-                <p><u>{profile.nama_ketua}</u><br>NIM. 23141010028</p>
-            </div>
-            <div class="sign-box">
-                <p>Jakarta, {timezone.now().strftime('%d %B %Y')}<br><strong>Bendahara Umum HIMA</strong></p>
-                <div class="sign-space"></div>
-                <p><u>Nadia Rahmawati</u><br>NIM. 24141010032</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    """
-    return HttpResponse(html)

@@ -23,21 +23,21 @@
     <div class="flex items-center justify-between h-20">
       
       <!-- Logo HIMA Perpajakan -->
-      <a href="{% url 'home' %}" class="flex items-center gap-3 group shrink-0">
+      <a href="{% url 'home' %}" class="flex items-center gap-2.5 sm:gap-3 group min-w-0 pr-2">
         {% if profile.get_logo %}
-        <div class="w-11 h-11 rounded-xl overflow-hidden flex items-center justify-center bg-white/10 border border-white/20 shadow-md group-hover:scale-105 transition p-1">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl overflow-hidden flex items-center justify-center bg-white/10 border border-white/20 shadow-md group-hover:scale-105 transition p-1 flex-shrink-0">
           <img src="{{ profile.get_logo }}" alt="{{ profile.nama_organisasi }}" class="w-full h-full object-contain">
         </div>
         {% else %}
-        <div class="w-11 h-11 rounded-xl bg-brand-yellow flex items-center justify-center text-brand-navy font-black text-2xl shadow-md group-hover:scale-105 transition">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-brand-yellow flex items-center justify-center text-brand-navy font-black text-xl sm:text-2xl shadow-md group-hover:scale-105 transition flex-shrink-0">
           <i class="fa-solid fa-scale-balanced"></i>
         </div>
         {% endif %}
-        <div>
-          <div class="font-black text-base md:text-lg tracking-wider leading-tight text-white flex items-center gap-1.5">
+        <div class="min-w-0">
+          <div class="font-black text-sm sm:text-base md:text-lg tracking-wider leading-tight text-white truncate">
             {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN" }}
           </div>
-          <div class="text-[10px] text-slate-300 tracking-wider font-semibold uppercase">
+          <div class="text-[9px] sm:text-[10px] text-slate-300 tracking-wider font-semibold uppercase truncate">
             {{ profile.tagline|default:"UIMANDIRI • Modern Ready" }}
           </div>
         </div>

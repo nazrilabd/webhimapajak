@@ -6,62 +6,95 @@
 
 {% block content %}
 <div class="space-y-6">
-<div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-xl font-black text-brand-navy">Kelola Program Kerja & Kegiatan</h2>
-            <p class="text-xs text-slate-400">Kelola daftar kegiatan dan jadwal program kerja HIMA Perpajakan.</p>
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+    <div>
+      <h2 class="text-lg sm:text-xl font-black text-brand-navy">Kelola Program Kerja & Kegiatan</h2>
+      <p class="text-xs text-slate-400">Kelola daftar kegiatan dan jadwal program kerja HIMA Perpajakan.</p>
+    </div>
+    <button onclick="openAddProkerModal()" class="w-full sm:w-auto justify-center bg-brand-yellow hover:bg-brand-yellowHover text-brand-navy font-black text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5">
+      <i class="fa-solid fa-plus"></i> Tambah Proker Baru
+    </button>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <!-- Mobile Card View -->
+    <div class="md:hidden divide-y divide-slate-100">
+      {% for p in proker_list %}
+      <div id="proker-card-{{ p.id }}" class="p-4 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <span class="inline-block bg-blue-50 text-blue-800 text-[10px] font-bold px-2 py-0.5 rounded mb-1">{{ p.divisi }}</span>
+            <h3 class="font-bold text-sm text-brand-navy break-words">{{ p.nama }}</h3>
+            {% if p.target_peserta %}
+            <p class="text-[11px] text-slate-400 mt-0.5">{{ p.target_peserta }}</p>
+            {% endif %}
           </div>
-          <button onclick="openAddProkerModal()" class="bg-brand-yellow hover:bg-brand-yellowHover text-brand-navy font-black text-xs px-4 py-2.5 rounded-xl shadow transition">
-            + Tambah Proker Baru
+          <span class="px-2 py-0.5 rounded font-bold text-[10px] flex-shrink-0 {% if p.status == 'Selesai' %}bg-emerald-100 text-emerald-800{% elif p.status == 'Berjalan' %}bg-blue-100 text-blue-800{% else %}bg-amber-100 text-amber-800{% endif %}">
+            {{ p.status }}
+          </span>
+        </div>
+        <div class="text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {% if p.waktu_info %}<span><i class="fa-regular fa-calendar mr-1 text-brand-navy"></i>{{ p.waktu_info }}</span>{% endif %}
+          {% if p.lokasi %}<span><i class="fa-solid fa-location-dot mr-1 text-brand-navy"></i>{{ p.lokasi }}</span>{% endif %}
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button onclick="openEditProkerModal({{ p.id }})" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-[11px] font-bold">
+            <i class="fa-solid fa-pen-to-square"></i> Edit
+          </button>
+          <button onclick="deleteProker({{ p.id }})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold">
+            <i class="fa-solid fa-trash-can"></i> Hapus
           </button>
         </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <table class="w-full text-left text-xs text-slate-700">
-            <thead class="bg-slate-50 font-bold uppercase text-slate-400 border-b border-slate-200">
-              <tr>
-                <th class="py-3 px-4">Nama Program Kerja</th>
-                <th class="py-3 px-4">Divisi Pelaksana</th>
-                <th class="py-3 px-4">Waktu & Lokasi</th>
-                <th class="py-3 px-4">Status</th>
-                <th class="py-3 px-4 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              {% for p in proker_list %}
-              <tr id="proker-row-{{ p.id }}" class="hover:bg-slate-50 transition">
-                <td class="py-3 px-4 font-bold text-brand-navy">
-                  {{ p.nama }}
-                  <div class="text-[10px] text-slate-400 font-normal">{{ p.target_peserta }}</div>
-                </td>
-                <td class="py-3 px-4">{{ p.divisi }}</td>
-                <td class="py-3 px-4">{{ p.waktu_info }}<br><span class="text-[10px] text-slate-400">{{ p.lokasi }}</span></td>
-                <td class="py-3 px-4">
-                  <span class="px-2 py-0.5 rounded font-bold text-[10px] {% if p.status == 'Selesai' %}bg-emerald-100 text-emerald-800{% elif p.status == 'Berjalan' %}bg-blue-100 text-blue-800{% else %}bg-amber-100 text-amber-800{% endif %}">
-                    {{ p.status }}
-                  </span>
-                </td>
-                <td class="py-3 px-4 text-center">
-                  <div class="flex items-center justify-center gap-2">
-                    <button onclick="openEditProkerModal({{ p.id }})" class="text-blue-500 hover:text-blue-700" title="Edit Program Kerja">
-                      <i class="fa-solid fa-pen-to-square"></i>
-                    </button>
-                    <button onclick="deleteProker({{ p.id }})" class="text-rose-500 hover:text-rose-700" title="Hapus Program Kerja">
-                      <i class="fa-solid fa-trash-can"></i>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              {% empty %}
-              <tr><td colspan="5" class="text-center py-4 text-slate-400">Belum ada program kerja tercatat.</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-
       </div>
+      {% empty %}
+      <div class="text-center py-6 text-slate-400 text-xs">Belum ada program kerja tercatat.</div>
+      {% endfor %}
+    </div>
 
-      <!-- ==================== TAB 9: BERITA & PENGUMUMAN ==================== -->
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto">
+      <table class="w-full text-left text-xs text-slate-700">
+        <thead class="bg-slate-50 font-bold uppercase text-slate-400 border-b border-slate-200">
+          <tr>
+            <th class="py-3 px-4">Nama Program Kerja</th>
+            <th class="py-3 px-4">Divisi Pelaksana</th>
+            <th class="py-3 px-4">Waktu & Lokasi</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-center">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for p in proker_list %}
+          <tr id="proker-row-{{ p.id }}" class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 font-bold text-brand-navy">
+              {{ p.nama }}
+              <div class="text-[10px] text-slate-400 font-normal">{{ p.target_peserta }}</div>
+            </td>
+            <td class="py-3 px-4">{{ p.divisi }}</td>
+            <td class="py-3 px-4">{{ p.waktu_info }}<br><span class="text-[10px] text-slate-400">{{ p.lokasi }}</span></td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded font-bold text-[10px] {% if p.status == 'Selesai' %}bg-emerald-100 text-emerald-800{% elif p.status == 'Berjalan' %}bg-blue-100 text-blue-800{% else %}bg-amber-100 text-amber-800{% endif %}">
+                {{ p.status }}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-center">
+              <div class="flex items-center justify-center gap-2">
+                <button onclick="openEditProkerModal({{ p.id }})" class="text-blue-500 hover:text-blue-700" title="Edit Program Kerja">
+                  <i class="fa-solid fa-pen-to-square"></i>
+                </button>
+                <button onclick="deleteProker({{ p.id }})" class="text-rose-500 hover:text-rose-700" title="Hapus Program Kerja">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-center py-4 text-slate-400">Belum ada program kerja tercatat.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 </div>
 {% endblock %}
 

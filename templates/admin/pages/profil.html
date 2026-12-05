@@ -6,16 +6,100 @@
 
 {% block content %}
 <div class="space-y-6">
-  <div class="flex items-center justify-between">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div>
       <h2 class="text-xl font-black text-brand-navy">Profil & Identitas Organisasi</h2>
-      <p class="text-xs text-slate-400">Kelola identitas resmi HIMA termasuk Logo, Tagline, Visi, Misi, Sejarah, Filosofi Lambang, Sambutan Ketua, dan Kontak.</p>
+      <p class="text-xs text-slate-400">Kelola akun admin yang sedang login, keamanan kata sandi, serta identitas resmi HIMA.</p>
     </div>
     <div>
       <a href="{% url 'profil' %}" target="_blank" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition">
         <i class="fa-solid fa-arrow-up-right-from-square"></i> Lihat Halaman Profil Publik
       </a>
     </div>
+  </div>
+
+  <!-- Card 0: Profil Akun Admin (Sinkron dengan request.user) & Ganti Password -->
+  <div id="akun-admin" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Form Profil Akun Admin -->
+    <form onsubmit="handleUpdateAkunSubmit(event)" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm flex flex-col justify-between">
+      {% csrf_token %}
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-brand-navy text-brand-yellow flex items-center justify-center font-bold text-sm">
+              <i class="fa-solid fa-user-gear"></i>
+            </span>
+            <div>
+              <h3 class="font-black text-sm text-brand-navy">Profil Akun Admin Aktif</h3>
+              <p class="text-[11px] text-slate-400">Sinkron langsung dengan sesi login Anda saat ini.</p>
+            </div>
+          </div>
+          <span class="text-[10px] font-bold px-2.5 py-1 rounded-full {% if request.user.is_superuser %}bg-purple-100 text-purple-900{% else %}bg-blue-100 text-blue-900{% endif %}">
+            {% if request.user.is_superuser %}Super Admin{% else %}Staff Pengurus{% endif %}
+          </span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Pengurus</label>
+          <input type="text" id="akun-nama" name="nama" value="{{ request.user.first_name|default:'' }}" placeholder="Nama lengkap..." class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy font-bold text-brand-navy">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Username Login</label>
+            <input type="text" id="akun-username" name="username" value="{{ request.user.username }}" required class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy font-mono">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Email Akun</label>
+            <input type="email" id="akun-email" name="email" value="{{ request.user.email|default:'' }}" placeholder="email@himapajak.ac.id" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button type="submit" id="btn-save-akun" class="w-full sm:w-auto bg-brand-navy hover:bg-brand-navyLight text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-floppy-disk"></i> Simpan Profil Akun
+        </button>
+      </div>
+    </form>
+
+    <!-- Form Ganti Password Admin -->
+    <form id="form-ganti-password" onsubmit="handleGantiPasswordSubmit(event)" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4 shadow-sm flex flex-col justify-between">
+      {% csrf_token %}
+      <div class="space-y-3">
+        <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+          <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-800 flex items-center justify-center font-bold text-sm">
+            <i class="fa-solid fa-key"></i>
+          </span>
+          <div>
+            <h3 class="font-black text-sm text-brand-navy">Ganti Password Admin</h3>
+            <p class="text-[11px] text-slate-400">Perbarui kata sandi akun Anda secara berkala demi keamanan.</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Lama</label>
+          <input type="password" id="pwd-old" name="old_password" required placeholder="Masukkan kata sandi saat ini..." autocomplete="current-password" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Kata Sandi Baru</label>
+            <input type="password" id="pwd-new" name="new_password" required minlength="6" placeholder="Min. 6 karakter" autocomplete="new-password" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Konfirmasi Sandi Baru</label>
+            <input type="password" id="pwd-confirm" name="confirm_password" required minlength="6" placeholder="Ulangi kata sandi baru" autocomplete="new-password" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button type="submit" id="btn-save-password" class="w-full sm:w-auto bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-shield-halved"></i> Perbarui Password
+        </button>
+      </div>
+    </form>
   </div>
 
   <form id="form-update-profil" onsubmit="handleUpdateProfilSubmit(event)" enctype="multipart/form-data" class="space-y-6">
@@ -217,12 +301,110 @@
       </div>
     </div>
 
+    <!-- Card 6: Banner Gambar & Teks Halaman Beranda (Home Page) -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-sm">
+      <div class="flex items-center gap-2 pb-3 border-b border-slate-100">
+        <span class="w-8 h-8 rounded-lg bg-amber-100 text-brand-navy flex items-center justify-center font-bold text-sm">
+          <i class="fa-solid fa-panorama"></i>
+        </span>
+        <div>
+          <h3 class="font-black text-sm text-brand-navy">Banner Gambar & Teks Halaman Beranda (Home Page)</h3>
+          <p class="text-[11px] text-slate-400">Ubah gambar banner utama, judul hero, deskripsi, serta teks section pada halaman beranda publik.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div class="md:col-span-4 text-center p-3 bg-slate-50 rounded-2xl border border-slate-200">
+          <label class="block text-xs font-bold text-slate-600 mb-2">Preview Banner Utama</label>
+          <div class="aspect-[4/3] w-full rounded-xl overflow-hidden bg-slate-900 border border-slate-200 shadow-sm">
+            <img src="{{ profile.get_hero_banner }}" alt="Hero Banner" class="w-full h-full object-cover">
+          </div>
+        </div>
+        <div class="md:col-span-8 space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Upload Gambar Banner Utama Baru</label>
+            <input type="file" name="hero_banner" accept="image/*" class="w-full text-slate-500 text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-brand-navy file:text-white file:font-bold hover:file:bg-brand-navyLight border border-slate-200 rounded-xl p-1 bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Atau URL Gambar Banner Utama</label>
+            <input type="url" name="hero_banner_url" value="{{ profile.hero_banner_url|default:'' }}" placeholder="https://..." class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-mono">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Label Badge Kartu Banner</label>
+              <input type="text" name="hero_banner_badge" value="{{ profile.hero_banner_badge }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Judul Kartu Banner</label>
+              <input type="text" name="hero_banner_judul" value="{{ profile.hero_banner_judul }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-bold text-brand-navy">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Kartu Banner</label>
+            <textarea name="hero_banner_deskripsi" rows="2" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl">{{ profile.hero_banner_deskripsi }}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 space-y-3">
+        <div class="text-xs font-black text-brand-navy uppercase tracking-wider">Teks Hero Utama (Bagian Atas Beranda)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Teks Badge Atas Hero</label>
+            <input type="text" name="hero_badge" value="{{ profile.hero_badge }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Judul Utama Hero</label>
+            <input type="text" name="hero_judul" value="{{ profile.hero_judul }}" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl font-bold text-brand-navy">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Hero Beranda</label>
+          <textarea name="hero_deskripsi" rows="2" class="w-full px-3.5 py-2 text-xs border border-slate-200 rounded-xl">{{ profile.hero_deskripsi }}</textarea>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="space-y-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+          <div class="text-xs font-black text-brand-navy uppercase tracking-wider">Section Agenda & Pelatihan</div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Badge Agenda</label>
+            <input type="text" name="agenda_badge" value="{{ profile.agenda_badge }}" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Judul Section Agenda</label>
+            <input type="text" name="agenda_judul" value="{{ profile.agenda_judul }}" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white font-bold text-brand-navy">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Agenda</label>
+            <textarea name="agenda_deskripsi" rows="2" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">{{ profile.agenda_deskripsi }}</textarea>
+          </div>
+        </div>
+
+        <div class="space-y-3 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+          <div class="text-xs font-black text-brand-navy uppercase tracking-wider">Banner Transparansi Anggaran</div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Badge Banner Kas</label>
+            <input type="text" name="kas_banner_badge" value="{{ profile.kas_banner_badge }}" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Judul Banner Kas</label>
+            <input type="text" name="kas_banner_judul" value="{{ profile.kas_banner_judul }}" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white font-bold text-brand-navy">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Deskripsi Banner Kas</label>
+            <textarea name="kas_banner_deskripsi" rows="2" class="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl bg-white">{{ profile.kas_banner_deskripsi }}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Submit Action -->
-    <div class="sticky bottom-4 z-20 bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-slate-200 shadow-xl flex items-center justify-between gap-4">
+    <div class="sticky bottom-4 z-20 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="text-xs text-slate-500">
         <i class="fa-solid fa-circle-info text-blue-600 mr-1"></i> Perubahan akan langsung tersimpan di database dan tampil di seluruh portal publik.
       </div>
-      <button type="submit" id="btn-save-profile" class="bg-brand-yellow hover:bg-brand-yellowHover text-brand-navy font-black text-xs px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2 transform hover:-translate-y-0.5">
+      <button type="submit" id="btn-save-profile" class="w-full sm:w-auto justify-center bg-brand-yellow hover:bg-brand-yellowHover text-brand-navy font-black text-xs px-6 py-3 rounded-xl shadow-md transition flex items-center gap-2 transform hover:-translate-y-0.5">
         <i class="fa-solid fa-cloud-arrow-up"></i> Simpan Semua Identitas HIMA
       </button>
     </div>

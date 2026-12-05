@@ -3,16 +3,16 @@
 {% block title %}Data Mahasiswa Seluruh Pajak - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
 
 {% block content %}
-      <div class="bg-brand-navy text-white py-14">
+      <div class="bg-brand-navy text-white py-10 sm:py-14">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-brand-yellow rounded-full text-xs font-bold uppercase tracking-wider mb-2">
             <i class="fa-solid fa-building-columns"></i> Direktori Kemahasiswaan & Alumni
           </div>
-          <h1 class="text-3xl sm:text-4xl font-black mt-1">Data Mahasiswa Seluruh Pajak</h1>
-          <p class="text-slate-300 text-sm mt-2 max-w-2xl">Direktori resmi database seluruh mahasiswa Program Studi Perpajakan UIMANDIRI, memuat data mahasiswa aktif serta rekam jejak alumni secara komprehensif.</p>
+          <h1 class="text-2xl sm:text-4xl font-black mt-1">Data Mahasiswa Seluruh Pajak</h1>
+          <p class="text-slate-300 text-xs sm:text-sm mt-2 max-w-2xl">Direktori resmi database seluruh mahasiswa Program Studi Perpajakan UIMANDIRI, memuat data mahasiswa aktif serta rekam jejak alumni secara komprehensif.</p>
           
           <!-- Quick Status Counter Badges -->
-          <div class="flex flex-wrap gap-3 mt-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
             <div class="bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-2.5 rounded-2xl flex items-center gap-3">
               <div class="w-10 h-10 rounded-xl bg-amber-400/20 text-brand-yellow flex items-center justify-center text-lg font-bold">
                 <i class="fa-solid fa-users"></i>
@@ -69,9 +69,53 @@
           </div>
         </div>
 
-        <!-- Table View: Data Mahasiswa (Tanpa Foto Profil) -->
+        <!-- Mobile Card View + Table View: Data Mahasiswa (Tanpa Foto Profil) -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-          <div class="overflow-x-auto">
+          <!-- Mobile Card List -->
+          <div class="md:hidden divide-y divide-slate-100">
+            {% for m in mahasiswa_list %}
+            <div class="member-card p-4 space-y-2.5" data-status="{{ m.status }}" data-angkatan="{{ m.angkatan }}" data-divisi="{{ m.divisi }}" data-name="{{ m.nama|lower }}" data-nim="{{ m.nim|lower }}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="bg-slate-100 px-2 py-0.5 rounded font-mono font-bold text-[11px] text-brand-navy">{{ m.nim }}</span>
+                  <div class="font-bold text-slate-900 text-sm mt-1 break-words">{{ m.nama }}</div>
+                  {% if m.email %}<div class="text-[11px] text-slate-400 break-all">{{ m.email }}</div>{% endif %}
+                </div>
+                {% if m.status == 'Alumni' %}
+                  <span class="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-0.5 rounded-full font-bold text-[10px] flex-shrink-0">
+                    <i class="fa-solid fa-graduation-cap text-blue-500"></i> Alumni
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full font-bold text-[10px] flex-shrink-0">
+                    <i class="fa-solid fa-circle-check text-emerald-500"></i> Aktif
+                  </span>
+                {% endif %}
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="px-2 py-0.5 rounded font-bold bg-amber-50 text-amber-800 border border-amber-200/60">{{ m.angkatan }}</span>
+                  <span class="text-slate-600 font-medium">
+                    {% if m.jabatan and m.jabatan != 'Anggota Divisi' and m.jabatan != 'Mahasiswa Perpajakan' %}
+                      {{ m.jabatan }} &bull; {{ m.divisi }}
+                    {% else %}
+                      Prodi Perpajakan
+                    {% endif %}
+                  </span>
+                </div>
+                <button onclick="openMemberDetailModal('{{ m.nama|escapejs }}', '{{ m.jabatan|escapejs }}', '{{ m.divisi|escapejs }}', '{{ m.nim|escapejs }}', '{{ m.angkatan|escapejs }}', '{{ m.email|escapejs }}', '{{ m.no_whatsapp|escapejs }}', '{{ m.status|escapejs }}')" class="px-3 py-1.5 bg-brand-navy/5 hover:bg-brand-navy hover:text-white text-brand-navy font-bold rounded-xl transition text-xs inline-flex items-center gap-1">
+                  <i class="fa-solid fa-circle-info"></i> Detail
+                </button>
+              </div>
+            </div>
+            {% empty %}
+            <div class="py-8 text-center text-slate-400 text-xs">
+              <i class="fa-solid fa-folder-open text-3xl mb-2 block"></i>
+              Belum ada data mahasiswa terdaftar.
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left text-xs text-slate-700">
               <thead class="bg-slate-50 uppercase font-bold text-slate-500 border-b border-slate-200">
                 <tr>
@@ -166,7 +210,7 @@
 
   function filterMembers() {
     const query = (document.getElementById('member-search').value || '').toLowerCase().trim();
-    const rows = document.querySelectorAll('.member-row');
+    const rows = document.querySelectorAll('.member-row, .member-card');
     let visibleCount = 0;
     rows.forEach(row => {
       const name = (row.getAttribute('data-name') || '').toLowerCase();
@@ -187,7 +231,7 @@
       const matchQuery = (!query || name.includes(query) || nim.includes(query) || angkatan.includes(query) || divisi.includes(query));
       if (matchStatus && matchQuery) {
         row.style.display = '';
-        visibleCount++;
+        if (row.classList.contains('member-row')) visibleCount++;
       } else {
         row.style.display = 'none';
       }

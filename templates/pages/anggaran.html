@@ -10,7 +10,7 @@
           </div>
           <h1 class="text-3xl sm:text-4xl font-black">Transparansi Penggunaan Anggaran HIMA</h1>
           <p class="text-slate-300 text-sm mt-2 max-w-3xl">
-            Sistem keterbukaan informasi kas ormawa secara real-time. Seluruh pemasukan, pengeluaran per kegiatan, bukti kuitansi nota, dan LPJ keuangan dapat dipantau langsung oleh mahasiswa.
+            Sistem keterbukaan informasi kas ormawa secara real-time. Seluruh pemasukan, pengeluaran per kegiatan, dan bukti kuitansi nota dapat dipantau langsung oleh mahasiswa.
           </p>
         </div>
       </div>
@@ -46,12 +46,12 @@
 
           <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
             <div>
-              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Laporan Pertanggungjawaban</div>
-              <div class="text-sm font-bold text-brand-navy mt-1">Status: Terverifikasi BEM & Prodi</div>
+              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Status Transparansi</div>
+              <div class="text-sm font-bold text-brand-navy mt-1">Terverifikasi BEM & Prodi</div>
             </div>
-            <button onclick="downloadLPJSimulate()" class="w-full mt-3 py-2 bg-brand-navy hover:bg-brand-navyLight text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow">
-              <i class="fa-solid fa-file-pdf text-brand-yellow"></i> Unduh LPJ PDF (Resmi)
-            </button>
+            <div class="mt-3 py-2 px-3 bg-emerald-50 text-emerald-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-emerald-200">
+              <i class="fa-solid fa-shield-check"></i> Data Real-Time Aktif
+            </div>
           </div>
 
         </div>
@@ -90,19 +90,49 @@
 
         <!-- Detail Rincian Transaksi Penggunaan Dana (Requirement 91, 92, 93, 94, 97) -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 justify-between items-center">
+          <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 justify-between sm:items-center">
             <div>
               <h3 class="font-bold text-sm text-brand-navy">Buku Kas & Riwayat Transaksi Pengeluaran Dana</h3>
               <p class="text-xs text-slate-400">Setiap pengeluaran dilengkapi bukti struk / kuitansi / nota transfer yang dapat dilihat.</p>
             </div>
-            <div class="flex gap-2">
-              <button onclick="filterKasTable('all')" class="kas-filter-btn px-2.5 py-1 text-xs rounded-lg font-bold bg-brand-navy text-white">Semua Transaksi</button>
-              <button onclick="filterKasTable('Pemasukan')" class="kas-filter-btn px-2.5 py-1 text-xs rounded-lg font-medium bg-slate-100 text-slate-600">Pemasukan</button>
-              <button onclick="filterKasTable('Pengeluaran')" class="kas-filter-btn px-2.5 py-1 text-xs rounded-lg font-medium bg-slate-100 text-slate-600">Pengeluaran</button>
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+              <button onclick="filterKasTable('all')" class="kas-filter-btn px-2.5 py-1.5 text-xs rounded-lg font-bold bg-brand-navy text-white">Semua Transaksi</button>
+              <button onclick="filterKasTable('Pemasukan')" class="kas-filter-btn px-2.5 py-1.5 text-xs rounded-lg font-medium bg-slate-100 text-slate-600">Pemasukan</button>
+              <button onclick="filterKasTable('Pengeluaran')" class="kas-filter-btn px-2.5 py-1.5 text-xs rounded-lg font-medium bg-slate-100 text-slate-600">Pengeluaran</button>
             </div>
           </div>
 
-          <div class="overflow-x-auto">
+          <!-- Mobile Card List -->
+          <div class="md:hidden divide-y divide-slate-100">
+            {% for t in transaksi_list %}
+            <div class="kas-card p-4 space-y-2" data-type="{% if t.jenis == 'MASUK' %}Pemasukan{% else %}Pengeluaran{% endif %}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[11px] text-slate-400">{{ t.tanggal|date:"d M Y" }} &bull; {{ t.pj_transaksi }}</div>
+                  <div class="font-bold text-sm text-brand-navy break-words">{{ t.kategori }}</div>
+                  {% if t.keterangan %}<div class="text-xs text-slate-500 break-words">{{ t.keterangan }}</div>{% endif %}
+                </div>
+                {% if t.jenis == 'MASUK' %}
+                <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold text-[10px] flex-shrink-0">Pemasukan</span>
+                {% else %}
+                <span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-bold text-[10px] flex-shrink-0">Pengeluaran</span>
+                {% endif %}
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <div class="font-mono font-black text-sm {% if t.jenis == 'MASUK' %}text-emerald-700{% else %}text-rose-600{% endif %}">
+                  {% if t.jenis == 'MASUK' %}+{% else %}-{% endif %} Rp {{ t.nominal|floatformat:0 }}
+                </div>
+                {% if t.bukti_transaksi or t.bukti_transaksi_url %}
+                <button onclick="viewReceiptModal('{{ t.kategori|escapejs }}', 'Rp {{ t.nominal|floatformat:0 }}', '{{ t.tanggal|date:"d M Y" }}', '{{ t.keterangan|escapejs }}', '{{ t.get_bukti }}')" class="text-brand-navy font-bold text-xs hover:underline flex items-center gap-1">
+                  <i class="fa-solid fa-receipt text-emerald-600"></i> Lihat Kuitansi
+                </button>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+
+          <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-left text-xs text-slate-700">
               <thead class="bg-slate-50 font-bold uppercase text-slate-400 border-b border-slate-200">
                 <tr>
@@ -152,9 +182,9 @@
             </table>
           </div>
 
-          <div class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex justify-between items-center">
-            <span>Menampilkan 7 transaksi terkini &bull; Sisa Kas Tersedia: <strong>Rp 38.650.000</strong></span>
-            <button onclick="downloadLPJSimulate()" class="text-brand-navy font-bold hover:underline"><i class="fa-solid fa-download"></i> Unduh Rekap Excel/PDF</button>
+          <div class="p-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+            <span>Menampilkan {{ transaksi_list.count }} transaksi &bull; Sisa Kas Tersedia: <strong>Rp {{ saldo_kas|floatformat:0 }}</strong></span>
+            <span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check"></i> Terverifikasi Sistem</span>
           </div>
         </div>
 
@@ -170,7 +200,7 @@
         b.className = 'kas-filter-btn px-2.5 py-1 text-xs rounded-lg font-medium bg-slate-100 text-slate-600';
       }
     });
-    const rows = document.querySelectorAll('.kas-row');
+    const rows = document.querySelectorAll('.kas-row, .kas-card');
     rows.forEach(r => {
       if (type === 'all' || r.getAttribute('data-type') === type) {
         r.style.display = '';
@@ -178,10 +208,6 @@
         r.style.display = 'none';
       }
     });
-  }
-
-  function downloadLPJSimulate() {
-    window.open('/laporan/lpj-keuangan/', '_blank');
   }
 
   function renderAnggaranCharts() {

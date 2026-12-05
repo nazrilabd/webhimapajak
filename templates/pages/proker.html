@@ -3,33 +3,33 @@
 {% block title %}Program Kerja - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
 
 {% block content %}
-      <div class="bg-brand-navy text-white py-14">
+      <div class="bg-brand-navy text-white py-10 sm:py-14">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="text-xs text-brand-yellow uppercase tracking-widest font-bold">Rencana Kerja Tahunan</div>
-          <h1 class="text-3xl sm:text-4xl font-black mt-1">Program Kerja & Kegiatan</h1>
-          <p class="text-slate-300 text-sm mt-2 max-w-2xl">Daftar agenda kegiatan dan pelaksanaan program kerja HIMA Perpajakan.</p>
+          <h1 class="text-2xl sm:text-4xl font-black mt-1">Program Kerja & Kegiatan</h1>
+          <p class="text-slate-300 text-xs sm:text-sm mt-2 max-w-2xl">Daftar agenda kegiatan dan pelaksanaan program kerja HIMA Perpajakan.</p>
         </div>
       </div>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 sm:space-y-8">
         
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
           {% for p in proker_list %}
-          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+          <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between">
             <div>
               {% if p.get_banner %}
               <div class="mb-4 rounded-xl overflow-hidden h-40 border border-slate-100">
                 <img src="{{ p.get_banner }}" alt="{{ p.nama }}" class="w-full h-full object-cover">
               </div>
               {% endif %}
-              <div class="flex items-center justify-between mb-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span class="bg-blue-50 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded">{{ p.divisi }}</span>
                 <span class="{% if p.status == 'Selesai' %}bg-emerald-100 text-emerald-800{% elif p.status == 'Berjalan' %}bg-amber-100 text-amber-800{% else %}bg-slate-100 text-slate-700{% endif %} text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
                   {% if p.status == 'Selesai' %}<i class="fa-solid fa-circle-check"></i>{% elif p.status == 'Berjalan' %}<i class="fa-solid fa-spinner fa-spin"></i>{% else %}<i class="fa-regular fa-clock"></i>{% endif %} {{ p.status }}
                 </span>
               </div>
-              <h3 class="font-bold text-brand-navy text-lg">{{ p.nama }}</h3>
-              <p class="text-slate-600 text-xs mt-2 leading-relaxed">
+              <h3 class="font-bold text-brand-navy text-base sm:text-lg break-words">{{ p.nama }}</h3>
+              <p class="text-slate-600 text-xs mt-2 leading-relaxed break-words">
                 {{ p.deskripsi }}
               </p>
             </div>

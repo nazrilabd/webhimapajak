@@ -12,7 +12,7 @@ from core.views import (
     login_view, logout_view,
     api_submit_aspirasi, api_submit_kontak, api_submit_formulir,
     api_cek_sertifikat, api_submit_presensi,
-    admin_tambah_transaksi, admin_hapus_transaksi,
+    admin_tambah_transaksi, admin_edit_transaksi, admin_hapus_transaksi,
     admin_tambah_anggota, admin_hapus_anggota, admin_edit_anggota,
     admin_tambah_struktur, admin_edit_struktur, admin_hapus_struktur, admin_update_bagan_hierarchy,
     admin_list_divisi_struktur, admin_tambah_divisi_struktur, admin_edit_divisi_struktur, admin_hapus_divisi_struktur,
@@ -28,11 +28,10 @@ from core.views import (
     admin_list_kategori_berita, admin_tambah_kategori_berita, admin_edit_kategori_berita, admin_hapus_kategori_berita,
     admin_tambah_galeri, admin_hapus_galeri, admin_edit_galeri,
     admin_list_kategori_galeri, admin_tambah_kategori_galeri, admin_edit_kategori_galeri, admin_hapus_kategori_galeri,
-    admin_update_profil,
+    admin_update_profil, admin_update_akun_saya, admin_ganti_password,
     admin_tambah_user, admin_hapus_user,
     admin_tambah_sertifikat, admin_hapus_sertifikat,
-    admin_hapus_presensi,
-    download_lpj_view
+    admin_hapus_presensi
 )
 
 urlpatterns = [
@@ -87,6 +86,7 @@ urlpatterns = [
 
     # Admin Management Actions (Cloudinary & Neon)
     path('admin-api/kas/tambah/', admin_tambah_transaksi, name='admin_tambah_transaksi'),
+    path('admin-api/kas/edit/<int:pk>/', admin_edit_transaksi, name='admin_edit_transaksi'),
     path('admin-api/kas/hapus/<int:pk>/', admin_hapus_transaksi, name='admin_hapus_transaksi'),
     path('admin-api/anggota/tambah/', admin_tambah_anggota, name='admin_tambah_anggota'),
     path('admin-api/anggota/hapus/<int:pk>/', admin_hapus_anggota, name='admin_hapus_anggota'),
@@ -138,12 +138,11 @@ urlpatterns = [
     path('admin-api/kategori-galeri/edit/<int:pk>/', admin_edit_kategori_galeri, name='admin_edit_kategori_galeri'),
     path('admin-api/kategori-galeri/hapus/<int:pk>/', admin_hapus_kategori_galeri, name='admin_hapus_kategori_galeri'),
     path('admin-api/profil/update/', admin_update_profil, name='admin_update_profil'),
+    path('admin-api/profil/akun/', admin_update_akun_saya, name='admin_update_akun_saya'),
+    path('admin-api/profil/ganti-password/', admin_ganti_password, name='admin_ganti_password'),
     path('admin-api/user/tambah/', admin_tambah_user, name='admin_tambah_user'),
     path('admin-api/user/hapus/<int:pk>/', admin_hapus_user, name='admin_hapus_user'),
     path('admin-api/sertifikat/tambah/', admin_tambah_sertifikat, name='admin_tambah_sertifikat'),
     path('admin-api/sertifikat/hapus/<int:pk>/', admin_hapus_sertifikat, name='admin_hapus_sertifikat'),
     path('admin-api/presensi/hapus/<int:pk>/', admin_hapus_presensi, name='admin_hapus_presensi'),
-
-    # LPJ report
-    path('laporan/lpj-keuangan/', download_lpj_view, name='download_lpj'),
 ]

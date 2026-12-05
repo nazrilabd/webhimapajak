@@ -105,34 +105,112 @@
 
     // ==================== AJAX ACTIONS (NEON DB & CLOUDINARY) ====================
 
-    // 1. KAS
+    // 1. KAS (CRUD)
     async function handleTransactionSubmit(e) {
       e.preventDefault();
       const form = e.target;
       const formData = new FormData();
       formData.append('jenis', form.querySelector('input[name="trans_type"]:checked').value);
       formData.append('kategori', document.getElementById('tr-desc').value);
-      formData.append('keterangan', document.getElementById('tr-desc').value);
+      formData.append('keterangan', document.getElementById('tr-note') ? document.getElementById('tr-note').value : document.getElementById('tr-desc').value);
+      formData.append('pj_transaksi', document.getElementById('tr-pj') ? document.getElementById('tr-pj').value : 'Bendahara Umum HIMA');
       formData.append('nominal', document.getElementById('tr-amount').value);
       formData.append('tanggal', document.getElementById('tr-date').value);
+      const urlInput = document.getElementById('tr-file-url');
+      if (urlInput && urlInput.value.trim()) formData.append('bukti_transaksi_url', urlInput.value.trim());
       const fileInput = document.getElementById('tr-file');
       if (fileInput.files[0]) formData.append('bukti_transaksi', fileInput.files[0]);
 
-      showToast('Menyimpan...', 'Mengunggah bukti ke Cloudinary dan mencatat transaksi ke database...');
+      showToast('Menyimpan...', 'Menyimpan transaksi kas ke database...');
       try {
         addCsrfToFormData(formData);
         const res = await fetch('/admin-api/kas/tambah/', { method: 'POST', body: formData, headers: { 'X-CSRFToken': getCsrfToken() } });
         const data = await res.json();
-        if (data.status === 'success') {
+        if (res.ok && data.status === 'success') {
           closeAddTransactionModal();
           showToast('Sukses', data.message);
-          setTimeout(() => window.location.reload(), 1000);
+          setTimeout(() => window.location.reload(), 900);
         } else {
-          showToast('Error', data.message);
+          showToast('Error', data.message || 'Gagal menyimpan transaksi.');
         }
       } catch(err) {
         showToast('Error', 'Gagal memproses transaksi.');
       }
+    }
+
+    function openEditTransactionModal(id, jenis, kategori, keterangan, pj, nominal, tanggal, buktiUrl) {
+      document.getElementById('edit-tr-id').value = id;
+      const radios = document.querySelectorAll('input[name="edit_trans_type"]');
+      radios.forEach(r => { r.checked = (r.value === jenis); });
+      document.getElementById('edit-tr-desc').value = kategori || '';
+      document.getElementById('edit-tr-note').value = keterangan || '';
+      document.getElementById('edit-tr-pj').value = pj || '';
+      document.getElementById('edit-tr-amount').value = nominal || '';
+      document.getElementById('edit-tr-date').value = tanggal || '';
+      document.getElementById('edit-tr-file-url').value = buktiUrl || '';
+      const fileEl = document.getElementById('edit-tr-file');
+      if (fileEl) fileEl.value = '';
+      document.getElementById('modal-edit-transaction').classList.remove('hidden');
+    }
+
+    function closeEditTransactionModal() {
+      document.getElementById('modal-edit-transaction').classList.add('hidden');
+    }
+
+    async function handleEditTransactionSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const id = document.getElementById('edit-tr-id').value;
+      const formData = new FormData();
+      formData.append('jenis', form.querySelector('input[name="edit_trans_type"]:checked').value);
+      formData.append('kategori', document.getElementById('edit-tr-desc').value);
+      formData.append('keterangan', document.getElementById('edit-tr-note').value);
+      formData.append('pj_transaksi', document.getElementById('edit-tr-pj').value);
+      formData.append('nominal', document.getElementById('edit-tr-amount').value);
+      formData.append('tanggal', document.getElementById('edit-tr-date').value);
+      formData.append('bukti_transaksi_url', document.getElementById('edit-tr-file-url').value);
+      const fileInput = document.getElementById('edit-tr-file');
+      if (fileInput && fileInput.files[0]) formData.append('bukti_transaksi', fileInput.files[0]);
+
+      showToast('Menyimpan...', 'Memperbarui transaksi kas...');
+      try {
+        addCsrfToFormData(formData);
+        const res = await fetch('/admin-api/kas/edit/' + id + '/', { method: 'POST', body: formData, headers: { 'X-CSRFToken': getCsrfToken() } });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          closeEditTransactionModal();
+          showToast('Sukses', data.message);
+          setTimeout(() => window.location.reload(), 900);
+        } else {
+          showToast('Error', data.message || 'Gagal memperbarui transaksi.');
+        }
+      } catch(err) {
+        showToast('Error', 'Gagal memperbarui transaksi.');
+      }
+    }
+
+    let currentAdminKasType = 'all';
+    function setAdminKasFilter(type) {
+      currentAdminKasType = type;
+      document.querySelectorAll('.admin-kas-filter-btn').forEach(btn => {
+        if (btn.getAttribute('data-filter') === type) {
+          btn.className = 'admin-kas-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-brand-navy text-white transition';
+        } else {
+          btn.className = 'admin-kas-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+        }
+      });
+      filterAdminKas();
+    }
+
+    function filterAdminKas() {
+      const q = (document.getElementById('admin-kas-search')?.value || '').toLowerCase().trim();
+      document.querySelectorAll('.admin-kas-item').forEach(el => {
+        const jenis = el.getAttribute('data-jenis') || '';
+        const text = (el.getAttribute('data-search') || '').toLowerCase();
+        const matchType = (currentAdminKasType === 'all' || jenis === currentAdminKasType);
+        const matchQuery = (!q || text.includes(q));
+        el.style.display = (matchType && matchQuery) ? '' : 'none';
+      });
     }
 
     async function deleteKas(id) {
@@ -143,7 +221,10 @@
         if (data.status === 'success') {
           const row = document.getElementById('kas-row-' + id);
           if (row) row.remove();
+          const card = document.getElementById('kas-card-' + id);
+          if (card) card.remove();
           showToast('Dihapus', data.message);
+          setTimeout(() => window.location.reload(), 800);
         }
       } catch(err) {
         showToast('Error', 'Gagal menghapus transaksi.');
@@ -1980,7 +2061,60 @@
       }
     }
 
-    // 9. PROFIL ORGANISASI
+    // 9. PROFIL ORGANISASI & AKUN ADMIN
+    async function handleUpdateAkunSubmit(e) {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append('nama', document.getElementById('akun-nama').value);
+      formData.append('username', document.getElementById('akun-username').value);
+      formData.append('email', document.getElementById('akun-email').value);
+      showToast('Menyimpan...', 'Memperbarui profil akun admin...');
+      try {
+        addCsrfToFormData(formData);
+        const res = await fetch('/admin-api/profil/akun/', { method: 'POST', body: formData, headers: { 'X-CSRFToken': getCsrfToken() } });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          showToast('Sukses', data.message);
+          setTimeout(() => window.location.reload(), 900);
+        } else {
+          showToast('Error', data.message || 'Gagal memperbarui profil akun.');
+        }
+      } catch (err) {
+        showToast('Error', 'Gagal memperbarui profil akun.');
+      }
+    }
+
+    async function handleGantiPasswordSubmit(e) {
+      e.preventDefault();
+      const oldPwd = document.getElementById('pwd-old').value;
+      const newPwd = document.getElementById('pwd-new').value;
+      const confirmPwd = document.getElementById('pwd-confirm').value;
+
+      if (newPwd !== confirmPwd) {
+        showToast('Error', 'Konfirmasi kata sandi baru tidak cocok!');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('old_password', oldPwd);
+      formData.append('new_password', newPwd);
+      formData.append('confirm_password', confirmPwd);
+      showToast('Memproses...', 'Memperbarui kata sandi admin...');
+      try {
+        addCsrfToFormData(formData);
+        const res = await fetch('/admin-api/profil/ganti-password/', { method: 'POST', body: formData, headers: { 'X-CSRFToken': getCsrfToken() } });
+        const data = await res.json();
+        if (res.ok && data.status === 'success') {
+          document.getElementById('form-ganti-password').reset();
+          showToast('Sukses', data.message);
+        } else {
+          showToast('Error', data.message || 'Gagal mengganti password.');
+        }
+      } catch (err) {
+        showToast('Error', 'Gagal mengganti password.');
+      }
+    }
+
     async function handleUpdateProfilSubmit(e) {
       e.preventDefault();
       const form = e.target;

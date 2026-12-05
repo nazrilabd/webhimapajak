@@ -88,20 +88,20 @@
   </style>
   {% block extra_css %}{% endblock %}
 </head>
-<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen overflow-x-hidden">
   {% csrf_token %}
 
   <!-- DYNAMIC NAVBAR -->
   {% include 'components/navbar.html' %}
 
   <!-- MAIN CONTENT CONTAINER -->
-  <main class="flex-grow">
+  <main class="flex-grow overflow-x-hidden">
     {% block content %}{% endblock %}
   </main>
 
   <!-- FLOATING WHATSAPP BUTTON -->
-  <a href="https://wa.me/{{ profile.no_whatsapp|default:'6281298765432' }}?text=Halo%20Admin%20{{ profile.nama_organisasi|default:'HIMA Perpajakan'|urlencode }},%20saya%20ingin%20bertanya%20seputar%20kegiatan/organisasi" target="_blank" rel="noopener noreferrer" class="wa-float-btn fixed bottom-6 right-6 z-40 bg-emerald-500 hover:bg-emerald-600 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-2xl transition duration-300 transform hover:scale-110" title="Hubungi Sekretariat via WhatsApp">
-    <i class="fa-brands fa-whatsapp text-3xl"></i>
+  <a href="https://wa.me/{{ profile.no_whatsapp|default:'6281298765432' }}?text=Halo%20Admin%20{{ profile.nama_organisasi|default:'HIMA Perpajakan'|urlencode }},%20saya%20ingin%20bertanya%20seputar%20kegiatan/organisasi" target="_blank" rel="noopener noreferrer" class="wa-float-btn fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 bg-emerald-500 hover:bg-emerald-600 text-white w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center shadow-2xl transition duration-300 transform hover:scale-110" title="Hubungi Sekretariat via WhatsApp">
+    <i class="fa-brands fa-whatsapp text-2xl sm:text-3xl"></i>
   </a>
 
   <!-- MODAL: DETAIL MAHASISWA & STATUS -->

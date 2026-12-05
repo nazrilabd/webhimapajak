@@ -3,21 +3,21 @@
 {% block title %}Arsip Riwayat Periode - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
 
 {% block content %}
-      <div class="bg-brand-navy text-white py-14">
+      <div class="bg-brand-navy text-white py-10 sm:py-14">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="text-xs text-brand-yellow uppercase tracking-widest font-bold">Dokumentasi Sejarah</div>
-          <h1 class="text-3xl sm:text-4xl font-black mt-1">Arsip & Riwayat Periode Kepengurusan</h1>
-          <p class="text-slate-300 text-sm mt-2 max-w-2xl">Jejak kepemimpinan, susunan pengurus, dan dokumentasi setiap periode HIMA Perpajakan UIMANDIRI.</p>
+          <h1 class="text-2xl sm:text-4xl font-black mt-1">Arsip & Riwayat Periode Kepengurusan</h1>
+          <p class="text-slate-300 text-xs sm:text-sm mt-2 max-w-2xl">Jejak kepemimpinan, susunan pengurus, dan dokumentasi setiap periode HIMA Perpajakan UIMANDIRI.</p>
         </div>
       </div>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 sm:space-y-8">
         
         <!-- Period Selector & Search (Requirement 20, 28, 126) -->
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div class="flex items-center gap-3 w-full md:w-auto">
+        <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full md:w-auto">
             <span class="text-xs font-bold text-slate-600 whitespace-nowrap">Pilih Periode Kepengurusan:</span>
-            <select id="arsip-period-select" onchange="changeArsipPeriod(this.value)" class="px-4 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl text-brand-navy focus:outline-none focus:border-brand-navy">
+            <select id="arsip-period-select" onchange="changeArsipPeriod(this.value)" class="w-full sm:w-auto max-w-full px-3 sm:px-4 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl text-brand-navy focus:outline-none focus:border-brand-navy">
               {% for ar in arsip_list %}
               <option value="{{ ar.id }}" {% if ar.aktif %}selected{% endif %}>Periode {{ ar.tahun_periode }} ({{ ar.nama_kabinet }}){% if ar.aktif %} - Sedang Aktif{% endif %}</option>
               {% endfor %}
@@ -34,12 +34,12 @@
         <div id="arsip-content-area" class="space-y-8">
           
           <!-- Period Header Info -->
-          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div>
+          <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="min-w-0">
               <div id="arsip-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 mb-2">
                 <i class="fa-solid fa-landmark"></i> Arsip Demisioner Terverifikasi
               </div>
-              <h2 id="arsip-heading" class="text-2xl font-black text-brand-navy">Periode 2026/2027: Kabinet Sinergi Fiskal</h2>
+              <h2 id="arsip-heading" class="text-xl sm:text-2xl font-black text-brand-navy break-words">Periode 2026/2027: Kabinet Sinergi Fiskal</h2>
               <p id="arsip-desc" class="text-xs text-slate-500 mt-1">Masa bakti 01 September 2026 s.d. 31 Agustus 2027 &bull; SK Rektor No. 518/SK/UIM/2026</p>
             </div>
             <div class="flex items-center gap-2">

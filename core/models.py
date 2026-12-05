@@ -22,6 +22,22 @@ class OrganizationProfile(models.Model):
     linkedin = models.CharField(max_length=200, default='HIMA Perpajakan UIMANDIRI')
     alamat = models.TextField(default='Gedung Ormawa Lt. 3, Kampus Universitas Insan Mandiri, Jl. Diponegoro No. 45, Jakarta Pusat')
 
+    # Home Page Banners & Texts
+    hero_badge = models.CharField(max_length=150, blank=True, default='HIMA Perpajakan UIMANDIRI • Periode 2026/2027')
+    hero_judul = models.CharField(max_length=255, blank=True, default='Membangun Generasi Fiskal Unggul di Era Coretax DJP')
+    hero_deskripsi = models.TextField(blank=True, default='Wadah aspirasi, pengkajian regulasi perpajakan, riset kepatuhan wajib pajak, serta pembinaan kompetensi praktis bagi seluruh civitas akademika Program Studi Perpajakan Universitas Insan Mandiri.')
+    hero_banner = models.ImageField(upload_to='hima/profile/', blank=True, null=True)
+    hero_banner_url = models.URLField(max_length=500, blank=True, default='https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80')
+    hero_banner_badge = models.CharField(max_length=80, blank=True, default='Program Unggulan')
+    hero_banner_judul = models.CharField(max_length=200, blank=True, default='Tax Gathering & Sosialisasi Coretax System 2026')
+    hero_banner_deskripsi = models.TextField(blank=True, default='Kolaborasi edukasi kepatuhan pajak bersama Kanwil DJP & Tax Center UIMANDIRI.')
+    agenda_badge = models.CharField(max_length=80, blank=True, default='Kegiatan & Agenda Fiskal')
+    agenda_judul = models.CharField(max_length=200, blank=True, default='Agenda Kegiatan & Pelatihan Perpajakan')
+    agenda_deskripsi = models.TextField(blank=True, default='Tingkatkan wawasan dan keahlian brevet Anda bersama HIMA Perpajakan UIMANDIRI.')
+    kas_banner_badge = models.CharField(max_length=80, blank=True, default='Fitur Unggulan Transparansi Publik')
+    kas_banner_judul = models.CharField(max_length=200, blank=True, default='Transparansi Anggaran Kas & Penggunaan Dana Ormawa')
+    kas_banner_deskripsi = models.TextField(blank=True, default='Sebagai mahasiswa perpajakan yang menjunjung tinggi akuntabilitas keuangan publik, HIMA Perpajakan UIMANDIRI mempublikasikan pemasukan iuran, dana kemahasiswaan rektorat, sponsorship, dan rincian kuitansi pengeluaran setiap kegiatan secara terbuka.')
+
     def __str__(self):
         return self.nama_organisasi
 
@@ -36,6 +52,11 @@ class OrganizationProfile(models.Model):
         if hasattr(self, 'logo_url') and self.logo_url:
             return self.logo_url
         return ''
+
+    def get_hero_banner(self):
+        if self.hero_banner:
+            return self.hero_banner.url
+        return self.hero_banner_url or 'https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80'
 
 
 class ArsipPeriode(models.Model):

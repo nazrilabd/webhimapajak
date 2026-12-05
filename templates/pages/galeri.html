@@ -3,17 +3,17 @@
 {% block title %}Galeri Dokumentasi Kegiatan - {{ profile.nama_organisasi|default:"HIMA PERPAJAKAN UIMANDIRI" }}{% endblock %}
 
 {% block content %}
-      <div class="bg-brand-navy text-white py-14">
+      <div class="bg-brand-navy text-white py-10 sm:py-14">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="text-xs text-brand-yellow uppercase tracking-widest font-bold">Dokumentasi Visual</div>
-          <h1 class="text-3xl sm:text-4xl font-black mt-1">Galeri Kegiatan & Momen Ormawa</h1>
-          <p class="text-slate-300 text-sm mt-2 max-w-2xl">Dokumentasi pelatihan brevet, baksos relawan pajak, dan seminar nasional HIMA Perpajakan UIMANDIRI.</p>
+          <h1 class="text-2xl sm:text-4xl font-black mt-1">Galeri Kegiatan & Momen Ormawa</h1>
+          <p class="text-slate-300 text-xs sm:text-sm mt-2 max-w-2xl">Dokumentasi pelatihan brevet, baksos relawan pajak, dan seminar nasional HIMA Perpajakan UIMANDIRI.</p>
         </div>
       </div>
 
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
         
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {% for g in galeri_list %}
           <div class="group relative overflow-hidden rounded-2xl shadow-sm aspect-square bg-slate-800 cursor-pointer" onclick="openImageModal(this)">
             <img src="{{ g.get_gambar }}" alt="{{ g.judul }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">

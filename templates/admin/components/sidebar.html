@@ -104,15 +104,15 @@
 
   <!-- Sidebar Bottom User Pill & Logout -->
   <div class="p-3 border-t border-white/10 flex items-center justify-between">
-    <div class="flex items-center gap-2.5 overflow-hidden">
+    <a href="{% url 'admin_profil' %}#akun-admin" title="Profil Akun & Ganti Password" class="flex items-center gap-2.5 overflow-hidden hover:opacity-90 transition">
       <div class="w-8 h-8 rounded-lg bg-brand-yellow/20 text-brand-yellow flex items-center justify-center font-bold flex-shrink-0">
         <i class="fa-solid fa-user"></i>
       </div>
       <div class="overflow-hidden">
-        <div class="text-xs font-bold text-white truncate">{{ request.user.username|default:"Admin" }}</div>
-        <div class="text-[10px] text-emerald-400">Online • Neon DB</div>
+        <div class="text-xs font-bold text-white truncate">{{ request.user.get_full_name|default:request.user.username|default:"Admin" }}</div>
+        <div class="text-[10px] text-emerald-400">{% if request.user.is_superuser %}Super Admin{% else %}Staff Pengurus{% endif %} &bull; Online</div>
       </div>
-    </div>
+    </a>
     <a href="/logout/" title="Keluar Akun" class="text-slate-400 hover:text-rose-400 p-2 rounded-lg hover:bg-white/5 transition">
       <i class="fa-solid fa-right-from-bracket"></i>
     </a>

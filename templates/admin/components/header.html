@@ -25,19 +25,15 @@
       <span class="hidden sm:inline">Web Publik</span>
     </a>
 
-    <!-- LPJ Quick Link -->
-    <a href="/laporan/lpj-keuangan/" target="_blank" title="Unduh LPJ Keuangan" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 p-2 sm:px-3 sm:py-2 rounded-xl transition">
-      <i class="fa-solid fa-file-pdf"></i>
-      <span class="hidden sm:inline">Unduh LPJ</span>
-    </a>
-
     <!-- User Profile Pill -->
-    <div class="flex items-center gap-2 sm:gap-3 pl-1 sm:pl-2 border-l border-slate-200">
-      <img src="{{ profile.get_foto_ketua }}" alt="Ketua" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl object-cover border-2 border-brand-yellow flex-shrink-0">
-      <div class="hidden lg:block text-left">
-        <div class="text-xs font-bold text-brand-navy truncate max-w-[120px]">{{ profile.nama_ketua }}</div>
-        <div class="text-[10px] text-slate-400">Ketua Umum / Admin</div>
+    <a href="{% url 'admin_profil' %}#akun-admin" title="Profil Akun & Ganti Password" class="flex items-center gap-2 sm:gap-3 pl-1 sm:pl-2 border-l border-slate-200 hover:bg-slate-50 rounded-xl pr-2 py-1 transition">
+      <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-brand-navy text-brand-yellow flex items-center justify-center font-black text-sm sm:text-base border-2 border-brand-yellow flex-shrink-0">
+        {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
       </div>
-    </div>
+      <div class="hidden lg:block text-left">
+        <div class="text-xs font-bold text-brand-navy truncate max-w-[140px]">{{ request.user.get_full_name|default:request.user.username }}</div>
+        <div class="text-[10px] text-slate-400">{% if request.user.is_superuser %}Super Admin{% else %}Staff Pengurus{% endif %} &bull; Edit Profil</div>
+      </div>
+    </a>
   </div>
 </header>
