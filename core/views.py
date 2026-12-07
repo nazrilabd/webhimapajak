@@ -9,6 +9,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.text import slugify
+from django.db import transaction
 from django.db.models import Sum, Count, Q, Avg
 from django.utils import timezone
 
@@ -30,6 +31,23 @@ def get_client_ip(request):
 def log_audit(user_name, aksi, rincian='', request=None):
     ip = get_client_ip(request) if request else ''
     AuditLog.objects.create(user=user_name, aksi=aksi, rincian=rincian, ip_address=ip)
+
+
+def _serialize_formulir_public(formulir_list):
+    data = {}
+    for f in formulir_list:
+        data[str(f.id)] = {
+            'id': f.id,
+            'judul': f.judul,
+            'kategori': f.kategori,
+            'deskripsi': f.deskripsi,
+            'deadline': f.deadline.strftime('%d/%m/%Y') if f.deadline else 'Tidak ada batas',
+            'kuota': f.kuota,
+            'total_respon': f.total_respon(),
+            'kuota_penuh': f.is_kuota_penuh(),
+            'pertanyaan': f.get_questions()
+        }
+    return data
 
 
 # ─────────────────────────────────────────────────────────────
@@ -77,17 +95,7 @@ def home_view(request):
     arsip_list = ArsipPeriode.objects.all().order_by('order_index', '-id')
 
     # Serialize formulir details & dynamic questions for public interactive registration modal
-    formulir_json_data = {}
-    for f in formulir_list:
-        formulir_json_data[str(f.id)] = {
-            'id': f.id,
-            'judul': f.judul,
-            'kategori': f.kategori,
-            'deskripsi': f.deskripsi,
-            'deadline': f.deadline.strftime('%d/%m/%Y') if f.deadline else 'Tidak ada batas',
-            'kuota': f.kuota,
-            'pertanyaan': f.get_questions()
-        }
+    formulir_json_data = _serialize_formulir_public(formulir_list)
 
     # Monthly Cash Flow for Charts
     # Aggregate monthly in/out for current period
@@ -302,17 +310,7 @@ def proker_view(request):
     total_proker = proker_list.count()
     proker_selesai = proker_list.filter(status='Selesai').count()
     formulir_list = FormulirOnline.objects.filter(is_active=True).order_by('-id')
-    formulir_json_data = {}
-    for f in formulir_list:
-        formulir_json_data[str(f.id)] = {
-            'id': f.id,
-            'judul': f.judul,
-            'kategori': f.kategori,
-            'deskripsi': f.deskripsi,
-            'deadline': f.deadline.strftime('%d/%m/%Y') if f.deadline else 'Tidak ada batas',
-            'kuota': f.kuota,
-            'pertanyaan': f.get_questions()
-        }
+    formulir_json_data = _serialize_formulir_public(formulir_list)
     context = {
         'proker_list': proker_list,
         'total_proker': total_proker,
@@ -361,17 +359,7 @@ def galeri_view(request):
 
 def formulir_view(request):
     formulir_list = FormulirOnline.objects.filter(is_active=True).order_by('-id')
-    formulir_json_data = {}
-    for f in formulir_list:
-        formulir_json_data[str(f.id)] = {
-            'id': f.id,
-            'judul': f.judul,
-            'kategori': f.kategori,
-            'deskripsi': f.deskripsi,
-            'deadline': f.deadline.strftime('%d/%m/%Y') if f.deadline else 'Tidak ada batas',
-            'kuota': f.kuota,
-            'pertanyaan': f.get_questions()
-        }
+    formulir_json_data = _serialize_formulir_public(formulir_list)
     context = {
         'formulir_list': formulir_list,
         'formulir_json_data': json.dumps(formulir_json_data),
@@ -574,31 +562,38 @@ def api_submit_formulir(request):
                 elif len(val) > 1:
                     jawaban[key] = val
 
-        # Get target form
-        formulir = None
-        if form_id:
-            formulir = FormulirOnline.objects.filter(id=form_id).first()
-        if not formulir:
-            formulir = FormulirOnline.objects.filter(is_active=True).first()
+        # Get target form and verify quota atomically to prevent over-quota race conditions
+        with transaction.atomic():
+            formulir = None
+            if form_id:
+                formulir = FormulirOnline.objects.select_for_update().filter(id=form_id).first()
+            if not formulir:
+                formulir = FormulirOnline.objects.select_for_update().filter(is_active=True).first()
 
-        if not formulir:
-            return JsonResponse({'status': 'error', 'message': 'Formulir online tidak ditemukan atau sedang tidak aktif.'}, status=404)
+            if not formulir:
+                return JsonResponse({'status': 'error', 'message': 'Formulir online tidak ditemukan atau sedang tidak aktif.'}, status=404)
 
-        respon = ResponFormulir(
-            formulir=formulir,
-            nama_lengkap=nama_lengkap,
-            nim=nim,
-            prodi_fakultas=prodi_fakultas,
-            no_whatsapp=no_whatsapp,
-            email=email,
-            catatan=catatan,
-            jawaban=jawaban,
-            status='Terverifikasi'
-        )
-        if berkas:
-            # Uploads directly to Cloudinary
-            respon.berkas_lampiran = berkas
-        respon.save()
+            if not formulir.is_active:
+                return JsonResponse({'status': 'error', 'message': 'Formulir online sedang tidak aktif atau sudah ditutup.'}, status=400)
+
+            if formulir.is_kuota_penuh():
+                return JsonResponse({'status': 'error', 'message': 'Mohon maaf, batas kuota formulir sudah terpenuhi.'}, status=400)
+
+            respon = ResponFormulir(
+                formulir=formulir,
+                nama_lengkap=nama_lengkap,
+                nim=nim,
+                prodi_fakultas=prodi_fakultas,
+                no_whatsapp=no_whatsapp,
+                email=email,
+                catatan=catatan,
+                jawaban=jawaban,
+                status='Terverifikasi'
+            )
+            if berkas:
+                # Uploads directly to Cloudinary
+                respon.berkas_lampiran = berkas
+            respon.save()
 
         log_audit(f'Publik ({nama_lengkap})', 'Pendaftaran Formulir Online', f'Form: {formulir.judul}, NIM: {nim}', request)
         return JsonResponse({
@@ -1984,6 +1979,166 @@ def admin_hapus_formulir(request, pk):
     log_audit(user_name, 'Hapus Formulir Online', form_obj.judul, request)
     form_obj.delete()
     return JsonResponse({'status': 'success', 'message': 'Formulir berhasil dihapus.'})
+
+
+def _sanitize_excel_sheet_title(title, default='Respon Formulir'):
+    import re
+    cleaned = re.sub(r'[:\\/?*\[\]]', ' ', (title or '').strip())
+    cleaned = re.sub(r'\s+', ' ', cleaned).strip()
+    return (cleaned[:31] or default)
+
+
+def _format_excel_answer(val):
+    if val is None:
+        return ''
+    if isinstance(val, list):
+        return ', '.join(str(item) for item in val)
+    return str(val)
+
+
+@admin_required
+def admin_export_formulir_excel(request, pk=None):
+    """Export respon formulir (per formulir atau semua formulir) ke file Excel (.xlsx)."""
+    from io import BytesIO
+    import openpyxl
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+
+    header_fill = PatternFill(start_color='0F172A', end_color='0F172A', fill_type='solid')
+    header_font = Font(bold=True, color='FFFFFF', size=10)
+    header_align = Alignment(horizontal='left', vertical='center', wrap_text=True)
+    cell_align = Alignment(vertical='top', wrap_text=True)
+
+    today_str = timezone.localdate().strftime('%Y%m%d')
+
+    if pk is not None:
+        form_obj = get_object_or_404(FormulirOnline, pk=pk)
+        questions = form_obj.get_questions()
+        responses = form_obj.responses.all().order_by('-id')
+
+        ws.title = _sanitize_excel_sheet_title(form_obj.judul)
+        headers = [
+            'No',
+            'Tanggal Daftar',
+            'Nama Lengkap',
+            'NIM',
+            'Program Studi / Fakultas',
+            'No. WhatsApp',
+            'Email',
+            'Status',
+            'Catatan',
+            'Berkas Lampiran',
+        ] + [q.get('label') or q.get('id') or f'Pertanyaan {idx + 1}' for idx, q in enumerate(questions)]
+
+        ws.append(headers)
+        for idx, r in enumerate(responses, start=1):
+            created_str = timezone.localtime(r.created_at).strftime('%d/%m/%Y %H:%M') if timezone.is_aware(r.created_at) else r.created_at.strftime('%d/%m/%Y %H:%M')
+            jawaban = r.jawaban or {}
+            row = [
+                idx,
+                created_str,
+                r.nama_lengkap,
+                r.nim,
+                r.prodi_fakultas,
+                r.no_whatsapp,
+                r.email,
+                r.status,
+                r.catatan or '',
+                r.get_berkas() or '',
+            ]
+            for q in questions:
+                q_id = q.get('id', '')
+                row.append(_format_excel_answer(jawaban.get(q_id, '')))
+            ws.append(row)
+
+        filename = f"respon-{slugify(form_obj.judul) or form_obj.id}-{today_str}.xlsx"
+        audit_detail = f'Form: {form_obj.judul} ({responses.count()} respon)'
+    else:
+        responses = ResponFormulir.objects.select_related('formulir').all().order_by('-id')
+        ws.title = 'Semua Respon Formulir'
+        headers = [
+            'No',
+            'Tanggal Daftar',
+            'Formulir',
+            'Nama Lengkap',
+            'NIM',
+            'Program Studi / Fakultas',
+            'No. WhatsApp',
+            'Email',
+            'Status',
+            'Catatan',
+            'Berkas Lampiran',
+            'Jawaban Kuesioner',
+        ]
+        ws.append(headers)
+        for idx, r in enumerate(responses, start=1):
+            created_str = timezone.localtime(r.created_at).strftime('%d/%m/%Y %H:%M') if timezone.is_aware(r.created_at) else r.created_at.strftime('%d/%m/%Y %H:%M')
+            questions = r.formulir.get_questions()
+            label_map = {q.get('id', ''): q.get('label', q.get('id', '')) for q in questions}
+            jawaban = r.jawaban or {}
+            jawaban_parts = []
+            for k, v in jawaban.items():
+                formatted = _format_excel_answer(v)
+                if formatted:
+                    jawaban_parts.append(f"{label_map.get(k, k)}: {formatted}")
+            ws.append([
+                idx,
+                created_str,
+                r.formulir.judul,
+                r.nama_lengkap,
+                r.nim,
+                r.prodi_fakultas,
+                r.no_whatsapp,
+                r.email,
+                r.status,
+                r.catatan or '',
+                r.get_berkas() or '',
+                '\n'.join(jawaban_parts),
+            ])
+
+        filename = f"semua-respon-formulir-{today_str}.xlsx"
+        audit_detail = f'Semua formulir ({responses.count()} respon)'
+
+    # Style header & auto-adjust column widths
+    for col_idx in range(1, len(headers) + 1):
+        cell = ws.cell(row=1, column=col_idx)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = header_align
+
+    ws.freeze_panes = 'A2'
+    ws.auto_filter.ref = f"A1:{get_column_letter(len(headers))}{max(ws.max_row, 1)}"
+
+    for row in ws.iter_rows(min_row=2, max_row=ws.max_row, max_col=len(headers)):
+        for cell in row:
+            cell.alignment = cell_align
+
+    for col_idx in range(1, len(headers) + 1):
+        col_letter = get_column_letter(col_idx)
+        max_len = 0
+        for cell in ws[col_letter]:
+            val_str = str(cell.value or '')
+            longest_line = max((len(line) for line in val_str.splitlines()), default=0)
+            if longest_line > max_len:
+                max_len = longest_line
+        ws.column_dimensions[col_letter].width = min(max(max_len + 4, 10), 48)
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    user_name = request.user.get_full_name() or request.user.username or 'Sekretaris'
+    log_audit(user_name, 'Export Excel Respon Formulir', audit_detail, request)
+
+    response = HttpResponse(
+        output.getvalue(),
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
 
 
 # --- KATEGORI FORMULIR (GFORM) ---

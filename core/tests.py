@@ -2,10 +2,13 @@ import os
 import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
+from io import BytesIO
+from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
+import openpyxl
 
-from .models import Berita, DivisiStruktur, FormulirOnline, OrganizationProfile
+from .models import Berita, DivisiStruktur, FormulirOnline, OrganizationProfile, ResponFormulir
 
 
 class SEOTests(TestCase):
@@ -118,3 +121,189 @@ class SEOTests(TestCase):
                 '<meta name="google-site-verification" content="test-gsc-token-123">',
                 html,
             )
+
+
+class FormulirQuotaTests(TestCase):
+    def setUp(self):
+        self.profile = OrganizationProfile.objects.create(
+            nama_organisasi='HIMA PERPAJAKAN UIMANDIRI',
+        )
+        self.formulir = FormulirOnline.objects.create(
+            judul='Workshop Pajak Terbatas',
+            slug='workshop-pajak-terbatas',
+            deskripsi='Formulir dengan kuota 2 peserta.',
+            kuota=2,
+            is_active=True,
+        )
+
+    def test_form_open_until_quota_reached(self):
+        self.assertFalse(self.formulir.is_kuota_penuh())
+        self.assertTrue(self.formulir.is_open())
+
+        # First submission succeeds
+        res1 = self.client.post(reverse('api_submit_formulir'), {
+            'form_id': self.formulir.id,
+            'nama_lengkap': 'Peserta Satu',
+            'nim': '24141010001',
+            'no_whatsapp': '081234567890',
+            'email': 'satu@example.com',
+        })
+        self.assertEqual(res1.status_code, 200)
+        self.assertEqual(res1.json()['status'], 'success')
+        self.assertFalse(self.formulir.is_kuota_penuh())
+
+        # Second submission (reaches kuota=2) succeeds
+        res2 = self.client.post(reverse('api_submit_formulir'), {
+            'form_id': self.formulir.id,
+            'nama_lengkap': 'Peserta Dua',
+            'nim': '24141010002',
+            'no_whatsapp': '081234567891',
+            'email': 'dua@example.com',
+        })
+        self.assertEqual(res2.status_code, 200)
+        self.assertEqual(res2.json()['status'], 'success')
+        self.assertTrue(self.formulir.is_kuota_penuh())
+        self.assertFalse(self.formulir.is_open())
+
+        # Third submission is rejected because quota is full
+        res3 = self.client.post(reverse('api_submit_formulir'), {
+            'form_id': self.formulir.id,
+            'nama_lengkap': 'Peserta Tiga',
+            'nim': '24141010003',
+            'no_whatsapp': '081234567892',
+            'email': 'tiga@example.com',
+        })
+        self.assertEqual(res3.status_code, 400)
+        self.assertEqual(res3.json()['status'], 'error')
+        self.assertIn('kuota', res3.json()['message'].lower())
+        self.assertEqual(ResponFormulir.objects.filter(formulir=self.formulir).count(), 2)
+
+    def test_formulir_detail_hides_form_when_quota_full(self):
+        ResponFormulir.objects.create(
+            formulir=self.formulir,
+            nama_lengkap='A',
+            nim='1',
+            no_whatsapp='081',
+            email='a@example.com',
+        )
+        ResponFormulir.objects.create(
+            formulir=self.formulir,
+            nama_lengkap='B',
+            nim='2',
+            no_whatsapp='082',
+            email='b@example.com',
+        )
+
+        detail_res = self.client.get(reverse('formulir_detail', kwargs={'pk': self.formulir.id}))
+        self.assertEqual(detail_res.status_code, 200)
+        html = detail_res.content.decode('utf-8')
+        self.assertNotIn('id="dedicated-gform"', html)
+        self.assertIn('Kuota Formulir Sudah Terpenuhi', html)
+
+        list_res = self.client.get(reverse('formulir'))
+        self.assertEqual(list_res.status_code, 200)
+        list_html = list_res.content.decode('utf-8')
+        self.assertIn('Kuota Terpenuhi', list_html)
+        self.assertNotIn(f'/formulir/{self.formulir.id}/', list_html)
+
+    def test_inactive_form_submission_rejected(self):
+        self.formulir.is_active = False
+        self.formulir.save()
+
+        res = self.client.post(reverse('api_submit_formulir'), {
+            'form_id': self.formulir.id,
+            'nama_lengkap': 'Peserta',
+            'nim': '24141010009',
+            'no_whatsapp': '081234567899',
+            'email': 'p@example.com',
+        })
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()['status'], 'error')
+
+
+class FormulirExcelExportTests(TestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(
+            username='admin_test',
+            email='admin@example.com',
+            password='password123',
+        )
+        self.formulir = FormulirOnline.objects.create(
+            judul='Pelatihan Brevet Pajak: Batch 1',
+            slug='pelatihan-brevet-pajak-batch-1',
+            deskripsi='Formulir uji export excel.',
+            kuota=50,
+            pertanyaan=[
+                {
+                    'id': 'q_divisi',
+                    'label': 'Pilihan Kelas',
+                    'tipe': 'radio',
+                    'required': True,
+                    'options': ['Reguler', 'Eksekutif'],
+                },
+                {
+                    'id': 'q_skill',
+                    'label': 'Keahlian',
+                    'tipe': 'checkbox',
+                    'required': False,
+                    'options': ['Excel', 'SPT'],
+                },
+            ],
+            is_active=True,
+        )
+        self.respon = ResponFormulir.objects.create(
+            formulir=self.formulir,
+            nama_lengkap='Siti Rahmawati',
+            nim='24141010077',
+            prodi_fakultas='Perpajakan / FEB',
+            no_whatsapp='081234567890',
+            email='siti@example.com',
+            catatan='Siap mengikuti pelatihan',
+            jawaban={'q_divisi': 'Eksekutif', 'q_skill': ['Excel', 'SPT']},
+        )
+
+    def test_export_requires_admin_login(self):
+        res = self.client.get(reverse('admin_export_formulir_excel', kwargs={'pk': self.formulir.id}))
+        self.assertEqual(res.status_code, 401)
+
+    def test_export_single_formulir_excel(self):
+        self.client.force_login(self.admin_user)
+        res = self.client.get(reverse('admin_export_formulir_excel', kwargs={'pk': self.formulir.id}))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(
+            res['Content-Type'],
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+        self.assertIn('.xlsx', res['Content-Disposition'])
+
+        wb = openpyxl.load_workbook(BytesIO(res.content))
+        ws = wb.active
+        headers = [cell.value for cell in ws[1]]
+        self.assertIn('Nama Lengkap', headers)
+        self.assertIn('Pilihan Kelas', headers)
+        self.assertIn('Keahlian', headers)
+
+        row_values = [cell.value for cell in ws[2]]
+        self.assertIn('Siti Rahmawati', row_values)
+        self.assertIn('24141010077', row_values)
+        self.assertIn('Eksekutif', row_values)
+        self.assertIn('Excel, SPT', row_values)
+
+    def test_export_all_formulir_excel(self):
+        self.client.force_login(self.admin_user)
+        res = self.client.get(reverse('admin_export_all_formulir_excel'))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(
+            res['Content-Type'],
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        )
+
+        wb = openpyxl.load_workbook(BytesIO(res.content))
+        ws = wb.active
+        self.assertEqual(ws.title, 'Semua Respon Formulir')
+        headers = [cell.value for cell in ws[1]]
+        self.assertIn('Formulir', headers)
+        self.assertIn('Jawaban Kuesioner', headers)
+        row_values = [cell.value for cell in ws[2]]
+        self.assertIn('Pelatihan Brevet Pajak: Batch 1', row_values)
+        self.assertIn('Siti Rahmawati', row_values)

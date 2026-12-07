@@ -16,9 +16,19 @@
       <span class="bg-brand-yellow text-brand-navy text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
         {{ formulir.kategori }}
       </span>
-      <span class="{% if formulir.is_active %}bg-emerald-500/20 text-emerald-300 border border-emerald-400/30{% else %}bg-rose-500/20 text-rose-300 border border-rose-400/30{% endif %} text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-        {% if formulir.is_active %}Formulir Terbuka{% else %}Formulir Ditutup{% endif %}
+      {% if not formulir.is_active %}
+      <span class="bg-rose-500/20 text-rose-300 border border-rose-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+        Formulir Ditutup
       </span>
+      {% elif formulir.is_kuota_penuh %}
+      <span class="bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+        Kuota Terpenuhi
+      </span>
+      {% else %}
+      <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+        Formulir Terbuka
+      </span>
+      {% endif %}
     </div>
     <h1 class="text-2xl sm:text-3xl font-black">{{ formulir.judul }}</h1>
     <p class="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed">{{ formulir.deskripsi }}</p>
@@ -31,7 +41,7 @@
 </div>
 
 <div class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-  {% if formulir.is_active %}
+  {% if formulir.is_open %}
   <div id="gform-page-card" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-lg">
     <form id="dedicated-gform" onsubmit="handleDedicatedGformSubmit(event)" enctype="multipart/form-data" class="space-y-4 text-xs">
       {% csrf_token %}
@@ -109,11 +119,16 @@
   </div>
   {% else %}
   <div class="bg-white rounded-3xl p-10 border border-rose-200 shadow-sm text-center space-y-3">
-    <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto">
-      <i class="fa-solid fa-lock"></i>
+    <div class="w-14 h-14 rounded-2xl {% if formulir.is_kuota_penuh and formulir.is_active %}bg-amber-100 text-amber-600{% else %}bg-rose-100 text-rose-600{% endif %} flex items-center justify-center text-2xl mx-auto">
+      <i class="fa-solid {% if formulir.is_kuota_penuh and formulir.is_active %}fa-users-slash{% else %}fa-lock{% endif %}"></i>
     </div>
+    {% if not formulir.is_active %}
     <h2 class="text-lg font-black text-brand-navy">Formulir Sudah Ditutup</h2>
     <p class="text-xs text-slate-500 max-w-md mx-auto">Mohon maaf, formulir <strong>{{ formulir.judul }}</strong> saat ini sudah tidak menerima respon baru.</p>
+    {% else %}
+    <h2 class="text-lg font-black text-brand-navy">Kuota Formulir Sudah Terpenuhi</h2>
+    <p class="text-xs text-slate-500 max-w-md mx-auto">Mohon maaf, batas kuota peserta (<strong>{{ formulir.kuota }}</strong> pendaftar) untuk formulir <strong>{{ formulir.judul }}</strong> telah terpenuhi sehingga formulir tidak dapat diisi lagi.</p>
+    {% endif %}
     <div class="pt-2">
       <a href="{% url 'formulir' %}" class="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-navy text-white font-bold text-xs rounded-xl">
         <i class="fa-solid fa-arrow-left"></i> Lihat Formulir Lainnya

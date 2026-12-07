@@ -25,9 +25,19 @@
               <div class="w-12 h-12 rounded-2xl bg-blue-50 text-brand-navy flex items-center justify-center text-xl font-bold mb-4">
                 <i class="fa-solid fa-file-pen text-brand-navy"></i>
               </div>
-              <span class="{% if f.is_active %}bg-emerald-100 text-emerald-800{% else %}bg-rose-100 text-rose-800{% endif %} text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-                {% if f.is_active %}Formulir Terbuka{% else %}Ditutup{% endif %}
+              {% if not f.is_active %}
+              <span class="bg-rose-100 text-rose-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                Ditutup
               </span>
+              {% elif f.is_kuota_penuh %}
+              <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                Kuota Terpenuhi
+              </span>
+              {% else %}
+              <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                Formulir Terbuka
+              </span>
+              {% endif %}
               <h3 class="text-lg font-black text-brand-navy mt-2">{{ f.judul }}</h3>
               <p class="text-xs text-slate-500 mt-2 leading-relaxed">
                 {{ f.deskripsi }}
@@ -38,14 +48,18 @@
               </div>
             </div>
             <div class="mt-6 pt-4 border-t border-slate-100">
-              {% if f.is_active %}
-              <a href="{% url 'formulir_detail' f.id %}" class="w-full py-2.5 bg-brand-navy hover:bg-brand-navyLight text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow">
-                <i class="fa-solid fa-file-pen text-brand-yellow"></i> Buka Formulir Pendaftaran
-              </a>
-              {% else %}
+              {% if not f.is_active %}
               <button disabled class="w-full py-2.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold cursor-not-allowed">
                 Pendaftaran Ditutup
               </button>
+              {% elif f.is_kuota_penuh %}
+              <button disabled class="w-full py-2.5 bg-slate-100 text-slate-400 rounded-xl text-xs font-bold cursor-not-allowed">
+                Kuota Terpenuhi
+              </button>
+              {% else %}
+              <a href="{% url 'formulir_detail' f.id %}" class="w-full py-2.5 bg-brand-navy hover:bg-brand-navyLight text-white rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 shadow">
+                <i class="fa-solid fa-file-pen text-brand-yellow"></i> Buka Formulir Pendaftaran
+              </a>
               {% endif %}
             </div>
           </div>

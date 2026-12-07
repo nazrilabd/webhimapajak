@@ -545,6 +545,10 @@
 
           document.getElementById('fa-judul').innerText = f.judul;
           document.getElementById('fa-deskripsi').innerText = f.deskripsi || 'Formulir online aktif.';
+          const exportBtn = document.getElementById('fa-export-excel-btn');
+          if (exportBtn) {
+            exportBtn.href = '/admin-api/formulir/export-excel/' + id + '/';
+          }
           document.getElementById('fa-badge-kategori').innerText = f.kategori;
           document.getElementById('fa-total-respon').innerText = a.total_respon + ' Orang';
           document.getElementById('fa-kuota').innerText = a.kuota + ' Target';

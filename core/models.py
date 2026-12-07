@@ -305,6 +305,12 @@ class FormulirOnline(models.Model):
     def total_respon(self):
         return self.responses.count()
 
+    def is_kuota_penuh(self):
+        return self.kuota > 0 and self.total_respon() >= self.kuota
+
+    def is_open(self):
+        return self.is_active and not self.is_kuota_penuh()
+
     def get_questions(self):
         if self.pertanyaan and isinstance(self.pertanyaan, list) and len(self.pertanyaan) > 0:
             return self.pertanyaan

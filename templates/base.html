@@ -275,6 +275,14 @@
       <h3 id="form-sim-title" class="text-lg font-black text-brand-navy mt-2">Judul Formulir</h3>
       <p class="text-xs text-slate-500 mt-1">Silakan lengkapi formulir pendaftaran di bawah ini. Data akan langsung terdata di database panitia.</p>
 
+      <div id="form-sim-quota-notice" class="hidden mt-5 p-6 bg-amber-50 border border-amber-200 rounded-2xl text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl mx-auto">
+          <i class="fa-solid fa-users-slash"></i>
+        </div>
+        <h4 class="text-sm font-black text-brand-navy">Kuota Formulir Sudah Terpenuhi</h4>
+        <p class="text-xs text-slate-600">Mohon maaf, batas kuota peserta untuk formulir ini telah terpenuhi sehingga formulir tidak dapat diisi lagi.</p>
+      </div>
+
       <form id="form-simulation-element" onsubmit="handleFormSimSubmit(event)" enctype="multipart/form-data" class="mt-5 space-y-4 text-xs">
         <input type="hidden" id="form-sim-id" name="form_id" value="">
         <div>
@@ -565,6 +573,18 @@
             formId = formData.id;
           }
         }
+      }
+
+      const formEl = document.getElementById('form-simulation-element');
+      const quotaNotice = document.getElementById('form-sim-quota-notice');
+      if (formData && formData.kuota_penuh) {
+        if (quotaNotice) quotaNotice.classList.remove('hidden');
+        if (formEl) formEl.classList.add('hidden');
+        document.getElementById('modal-form-simulation').classList.remove('hidden');
+        return;
+      } else {
+        if (quotaNotice) quotaNotice.classList.add('hidden');
+        if (formEl) formEl.classList.remove('hidden');
       }
 
       const formIdEl = document.getElementById('form-sim-id');
