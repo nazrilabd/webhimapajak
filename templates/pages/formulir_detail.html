@@ -47,50 +47,8 @@
       {% csrf_token %}
       <input type="hidden" name="form_id" value="{{ formulir.id }}">
 
-      <div class="border-b border-slate-100 pb-3">
-        <h2 class="text-base font-black text-brand-navy">Identitas Pendaftar</h2>
-        <p class="text-[11px] text-slate-400">Lengkapi data diri Anda dengan benar sebelum mengisi pertanyaan di bawah.</p>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Nama Lengkap <span class="text-rose-500">*</span></label>
-          <input type="text" name="nama_lengkap" required placeholder="Contoh: Rian Anggara" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">NIM <span class="text-rose-500">*</span></label>
-          <input type="text" name="nim" required placeholder="Contoh: 24141010099" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:outline-none focus:border-brand-navy">
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Program Studi / Fakultas</label>
-          <input type="text" name="prodi_fakultas" value="Perpajakan / FEB" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">No. WhatsApp</label>
-          <input type="text" name="no_whatsapp" placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono focus:outline-none focus:border-brand-navy">
-        </div>
-      </div>
-
-      <div>
-        <label class="block font-bold text-slate-700 mb-1">Email Aktif</label>
-        <input type="email" name="email" placeholder="nama@email.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy">
-      </div>
-
       <!-- Dynamic Questions Container -->
-      <div id="dedicated-gform-questions" class="space-y-4 pt-2"></div>
-
-      <div>
-        <label class="block font-bold text-slate-700 mb-1">Berkas Lampiran (Opsional)</label>
-        <input type="file" name="berkas" class="w-full text-slate-500 text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-brand-navy hover:file:bg-slate-200">
-      </div>
-
-      <div>
-        <label class="block font-bold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
-        <textarea name="catatan" rows="2" placeholder="Tuliskan catatan jika ada..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-brand-navy"></textarea>
-      </div>
+      <div id="dedicated-gform-questions" class="space-y-4"></div>
 
       <div class="pt-3">
         <button type="submit" id="btn-submit-dedicated-gform" class="w-full py-3 bg-brand-navy hover:bg-brand-navyLight text-white font-black text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2">
@@ -148,7 +106,7 @@
     if (!container || !DEDICATED_QUESTIONS || DEDICATED_QUESTIONS.length === 0) return;
 
     const header = document.createElement('div');
-    header.className = 'flex items-center justify-between border-t border-slate-100 pt-4';
+    header.className = 'flex items-center justify-between border-b border-slate-100 pb-3';
     header.innerHTML = `
       <div>
         <h2 class="text-base font-black text-brand-navy">Pertanyaan Formulir</h2>
@@ -205,6 +163,12 @@
             `).join('')}
           </div>
         `;
+      } else if (q.tipe === 'file') {
+        inputHtml = `
+          <div class="mt-1">
+            <input type="file" name="${qName}" class="w-full text-slate-500 text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-brand-navy hover:file:bg-slate-200 bg-white border border-slate-200 rounded-xl p-1.5" ${q.required ? 'required' : ''}>
+          </div>
+        `;
       } else {
         inputHtml = `<input type="text" name="${qName}" placeholder="Jawaban singkat..." class="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-brand-navy" ${q.required ? 'required' : ''}>`;
       }
@@ -223,6 +187,7 @@
     const inputs = form.querySelectorAll('#dedicated-gform-questions input, #dedicated-gform-questions select, #dedicated-gform-questions textarea');
     inputs.forEach(inp => {
       if (!inp.name) return;
+      if (inp.type === 'file') return;
       if (inp.type === 'radio' && !inp.checked) return;
       if (inp.type === 'checkbox') {
         if (inp.checked) {

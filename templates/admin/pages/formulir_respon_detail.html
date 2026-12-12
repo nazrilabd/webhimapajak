@@ -1,0 +1,105 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Detail Respon #{{ respon.id }} - {{ formulir.judul }}{% endblock %}
+
+{% block page_heading %}Detail Jawaban Responden{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl space-y-6">
+  <!-- Header -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <div class="flex flex-wrap items-center gap-3 mb-2 text-xs font-bold">
+        <a href="{% url 'admin_formulir_respon' formulir.id %}" class="inline-flex items-center gap-1.5 text-blue-700 hover:underline">
+          <i class="fa-solid fa-arrow-left"></i> Daftar Respon Formulir
+        </a>
+        <span class="text-slate-300">|</span>
+        <a href="{% url 'admin_formulir' %}" class="text-slate-500 hover:text-brand-navy">
+          Sistem Formulir
+        </a>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mb-1">
+        <span class="bg-blue-100 text-blue-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase">
+          <i class="fa-solid fa-file-lines"></i> Lembar Respon #{{ respon.id }}
+        </span>
+        <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">{{ respon.status }}</span>
+        <span class="text-[11px] text-slate-400 font-mono">{{ respon.created_at|date:"d/m/Y H:i" }}</span>
+      </div>
+      <h2 class="text-xl font-black text-brand-navy">{{ respon.nama_lengkap|default:"Responden" }}</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Formulir: <strong class="text-brand-navy">{{ formulir.judul }}</strong></p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'admin_formulir_grafik' formulir.id %}" class="px-3.5 py-2 bg-brand-yellow hover:bg-brand-yellowHover text-brand-navy font-black text-xs rounded-xl transition flex items-center gap-1.5 shadow-sm">
+        <i class="fa-solid fa-chart-pie"></i> Grafik
+      </a>
+    </div>
+  </div>
+
+  <!-- Optional Legacy Metadata if present -->
+  {% if respon.nama_lengkap or respon.nim or respon.no_whatsapp or respon.email or respon.berkas_lampiran or respon.berkas_lampiran_url or respon.catatan %}
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 text-xs">
+    <h3 class="font-black text-sm text-brand-navy border-b border-slate-100 pb-2">Informasi Tambahan</h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {% if respon.nama_lengkap %}
+      <div><span class="text-slate-400 font-bold block text-[10px] uppercase">Nama</span><span class="font-semibold text-brand-navy">{{ respon.nama_lengkap }}</span></div>
+      {% endif %}
+      {% if respon.nim %}
+      <div><span class="text-slate-400 font-bold block text-[10px] uppercase">NIM</span><span class="font-mono font-semibold text-brand-navy">{{ respon.nim }}</span></div>
+      {% endif %}
+      {% if respon.no_whatsapp %}
+      <div><span class="text-slate-400 font-bold block text-[10px] uppercase">WhatsApp</span><span class="font-mono">{{ respon.no_whatsapp }}</span></div>
+      {% endif %}
+      {% if respon.email %}
+      <div><span class="text-slate-400 font-bold block text-[10px] uppercase">Email</span><span>{{ respon.email }}</span></div>
+      {% endif %}
+      {% if respon.berkas_lampiran or respon.berkas_lampiran_url %}
+      <div>
+        <span class="text-slate-400 font-bold block text-[10px] uppercase">Berkas Lampiran</span>
+        <a href="{{ respon.get_berkas }}" target="_blank" class="inline-flex items-center gap-1 text-indigo-700 font-bold hover:underline mt-0.5">
+          <i class="fa-solid fa-file-arrow-down"></i> Buka Berkas
+        </a>
+      </div>
+      {% endif %}
+      {% if respon.catatan %}
+      <div class="sm:col-span-2"><span class="text-slate-400 font-bold block text-[10px] uppercase">Catatan</span><span>{{ respon.catatan }}</span></div>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Daftar Jawaban Pertanyaan -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+    <h3 class="font-black text-sm text-brand-navy border-b border-slate-100 pb-2">Jawaban Pertanyaan Formulir</h3>
+    {% for item in qa_list %}
+    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-1.5 text-xs">
+      <div class="flex items-center justify-between gap-2">
+        <span class="font-bold text-slate-500 text-[11px]">{{ item.no }}. {{ item.label }}</span>
+        <span class="text-[9px] bg-white border border-slate-200 text-slate-500 font-bold px-2 py-0.5 rounded uppercase">{{ item.tipe }}</span>
+      </div>
+      {% if item.tipe == 'file' and item.value %}
+      <div class="pt-1">
+        <a href="{{ item.value }}" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs transition">
+          <i class="fa-solid fa-file-arrow-down"></i> Unduh / Lihat File
+        </a>
+      </div>
+      {% elif item.is_list %}
+      <div class="flex flex-wrap gap-1.5 pt-1">
+        {% for val in item.value %}
+        <span class="px-2.5 py-1 bg-blue-100 text-blue-900 font-bold rounded-lg text-[11px]">{{ val }}</span>
+        {% empty %}
+        <span class="text-slate-400 italic">-</span>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="font-semibold text-brand-navy text-sm whitespace-pre-line">{{ item.value|default:"-" }}</div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="p-6 bg-slate-50 rounded-2xl text-center text-slate-400 text-xs">
+      Tidak ada jawaban pertanyaan yang tersimpan.
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

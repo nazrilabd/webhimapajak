@@ -396,7 +396,7 @@ class FormulirOnline(models.Model):
                     if ans:
                         stat['total_answers'] += 1
                         stat['text_answers'].append({
-                            'nama': r.nama_lengkap,
+                            'nama': r.nama_lengkap or f'Respon #{r.id}',
                             'jawaban': str(ans)
                         })
 
@@ -417,11 +417,11 @@ class ResponFormulir(models.Model):
         ('Ditolak', 'Ditolak'),
     ]
     formulir = models.ForeignKey(FormulirOnline, on_delete=models.CASCADE, related_name='responses')
-    nama_lengkap = models.CharField(max_length=150)
-    nim = models.CharField(max_length=30)
-    prodi_fakultas = models.CharField(max_length=150, default='Perpajakan / FEB')
-    no_whatsapp = models.CharField(max_length=30)
-    email = models.EmailField()
+    nama_lengkap = models.CharField(max_length=150, blank=True, default='')
+    nim = models.CharField(max_length=30, blank=True, default='')
+    prodi_fakultas = models.CharField(max_length=150, blank=True, default='')
+    no_whatsapp = models.CharField(max_length=30, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
     catatan = models.TextField(blank=True, default='')
     jawaban = models.JSONField(default=dict, blank=True)
     berkas_lampiran = models.ImageField(upload_to='hima/formulir_berkas/', blank=True, null=True)

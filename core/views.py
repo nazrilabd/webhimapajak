@@ -1,4 +1,5 @@
 import json
+import os
 from functools import wraps
 from decimal import Decimal
 from datetime import date, datetime
@@ -9,6 +10,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.text import slugify
+from django.core.files.storage import FileSystemStorage
 from django.db import transaction
 from django.db.models import Sum, Count, Q, Avg
 from django.utils import timezone
@@ -531,26 +533,45 @@ def api_submit_kontak(request):
 
 
 @csrf_exempt
+def _save_formulir_uploaded_file(uploaded_file, form_id, q_id):
+    """Upload file input jawaban formulir ke Cloudinary jika tersedia, atau ke penyimpanan lokal."""
+    if os.environ.get('CLOUDINARY_CLOUD_NAME'):
+        try:
+            import cloudinary.uploader
+            res = cloudinary.uploader.upload(
+                uploaded_file,
+                folder=f'hima/formulir_{form_id}',
+                resource_type='auto',
+                use_filename=True,
+                unique_filename=True,
+            )
+            return res.get('secure_url') or res.get('url') or ''
+        except Exception:
+            pass
+    fs = FileSystemStorage()
+    filename = fs.save(f'hima/formulir_{form_id}/{q_id}_{uploaded_file.name}', uploaded_file)
+    return fs.url(filename)
+
+
 def api_submit_formulir(request):
     if request.method == 'POST':
         form_id = request.POST.get('form_id')
         nama_lengkap = request.POST.get('nama_lengkap', '').strip()
         nim = request.POST.get('nim', '').strip()
-        prodi_fakultas = request.POST.get('prodi_fakultas', 'Perpajakan / FEB').strip()
+        prodi_fakultas = request.POST.get('prodi_fakultas', '').strip()
         no_whatsapp = request.POST.get('no_whatsapp', '').strip()
         email = request.POST.get('email', '').strip()
         catatan = request.POST.get('catatan', '').strip()
         berkas = request.FILES.get('berkas')
-
-        if not nama_lengkap or not nim:
-            return JsonResponse({'status': 'error', 'message': 'Nama lengkap dan NIM wajib diisi!'}, status=400)
 
         # Dynamic questions answers
         jawaban = {}
         raw_jawaban = request.POST.get('jawaban_json')
         if raw_jawaban:
             try:
-                jawaban = json.loads(raw_jawaban)
+                parsed = json.loads(raw_jawaban)
+                if isinstance(parsed, dict):
+                    jawaban = parsed
             except Exception:
                 pass
 
@@ -579,6 +600,37 @@ def api_submit_formulir(request):
             if formulir.is_kuota_penuh():
                 return JsonResponse({'status': 'error', 'message': 'Mohon maaf, batas kuota formulir sudah terpenuhi.'}, status=400)
 
+            questions = formulir.get_questions()
+            enforce_required = bool(formulir.pertanyaan)
+            for q in questions:
+                q_id = q.get('id', '')
+                q_tipe = q.get('tipe', 'text')
+                q_label = q.get('label') or q_id
+                if q_tipe == 'file':
+                    uploaded = request.FILES.get(q_id)
+                    if uploaded:
+                        jawaban[q_id] = _save_formulir_uploaded_file(uploaded, formulir.id, q_id)
+                    if enforce_required and q.get('required') and not jawaban.get(q_id):
+                        return JsonResponse({'status': 'error', 'message': f'Pertanyaan "{q_label}" wajib diisi!'}, status=400)
+                else:
+                    val = jawaban.get(q_id)
+                    if isinstance(val, str):
+                        val = val.strip()
+                    if enforce_required and q.get('required') and not val:
+                        return JsonResponse({'status': 'error', 'message': f'Pertanyaan "{q_label}" wajib diisi!'}, status=400)
+
+                    # Optional fallback for display metadata if admin created matching question labels
+                    label_lower = q_label.lower()
+                    if isinstance(val, str) and val:
+                        if not nama_lengkap and 'nama' in label_lower:
+                            nama_lengkap = val[:150]
+                        elif not nim and 'nim' in label_lower:
+                            nim = val[:30]
+                        elif not no_whatsapp and ('whatsapp' in label_lower or 'wa' in label_lower or 'hp' in label_lower):
+                            no_whatsapp = val[:30]
+                        elif not email and 'email' in label_lower:
+                            email = val[:254]
+
             respon = ResponFormulir(
                 formulir=formulir,
                 nama_lengkap=nama_lengkap,
@@ -591,14 +643,20 @@ def api_submit_formulir(request):
                 status='Terverifikasi'
             )
             if berkas:
-                # Uploads directly to Cloudinary
                 respon.berkas_lampiran = berkas
             respon.save()
 
-        log_audit(f'Publik ({nama_lengkap})', 'Pendaftaran Formulir Online', f'Form: {formulir.judul}, NIM: {nim}', request)
+        display_name = nama_lengkap or f'Respon #{respon.id}'
+        audit_detail = f'Form: {formulir.judul}' + (f', NIM: {nim}' if nim else '')
+        log_audit(f'Publik ({display_name})', 'Pendaftaran Formulir Online', audit_detail, request)
+        success_msg = (
+            f'Berhasil! Jawaban "{formulir.judul}" untuk {nama_lengkap} telah tersimpan di database.'
+            if nama_lengkap
+            else f'Berhasil! Jawaban "{formulir.judul}" telah tersimpan di database.'
+        )
         return JsonResponse({
             'status': 'success',
-            'message': f'Berhasil! Pendaftaran "{formulir.judul}" untuk {nama_lengkap} telah tersimpan di database.',
+            'message': success_msg,
             'respon_id': respon.id
         })
     return JsonResponse({'status': 'error', 'message': 'Method not allowed'}, status=405)
@@ -1072,6 +1130,104 @@ def admin_formulir_view(request):
     context['active_menu'] = 'formulir'
     context['page_title'] = 'Sistem Formulir Online & Respon'
     return render(request, 'admin/pages/formulir.html', context)
+
+@admin_required
+def admin_formulir_grafik_view(request, pk):
+    form_obj = get_object_or_404(FormulirOnline, pk=pk)
+    context = get_admin_full_context(request)
+    analytics = form_obj.get_analytics()
+    questions = form_obj.get_questions()
+    context.update({
+        'active_menu': 'formulir',
+        'page_title': f'Grafik Respon: {form_obj.judul}',
+        'formulir': form_obj,
+        'analytics': analytics,
+        'analytics_json': json.dumps(analytics),
+        'questions': questions,
+    })
+    return render(request, 'admin/pages/formulir_grafik.html', context)
+
+@admin_required
+def admin_formulir_respon_view(request, pk):
+    form_obj = get_object_or_404(FormulirOnline, pk=pk)
+    questions = form_obj.get_questions()
+    responses = form_obj.responses.all().order_by('-id')
+    response_rows = []
+    for r in responses:
+        jawaban = r.jawaban or {}
+        cells = []
+        for q in questions:
+            q_id = q.get('id', '')
+            val = jawaban.get(q_id, '')
+            if isinstance(val, list):
+                val_display = ', '.join(str(x) for x in val)
+            else:
+                val_display = str(val) if val is not None else ''
+            cells.append({
+                'id': q_id,
+                'label': q.get('label', q_id),
+                'tipe': q.get('tipe', 'text'),
+                'value': val_display,
+            })
+        search_blob = ' '.join(
+            [r.nama_lengkap or '', r.nim or '', r.email or '', r.no_whatsapp or '']
+            + [c['value'] for c in cells]
+        ).lower()
+        response_rows.append({
+            'respon': r,
+            'cells': cells,
+            'search_blob': search_blob,
+        })
+    context = get_admin_full_context(request)
+    context.update({
+        'active_menu': 'formulir',
+        'page_title': f'Daftar Respon: {form_obj.judul}',
+        'formulir': form_obj,
+        'questions': questions,
+        'response_rows': response_rows,
+    })
+    return render(request, 'admin/pages/formulir_respon.html', context)
+
+@admin_required
+def admin_respon_detail_view(request, pk):
+    respon = get_object_or_404(ResponFormulir.objects.select_related('formulir'), pk=pk)
+    form_obj = respon.formulir
+    questions = form_obj.get_questions()
+    jawaban = respon.jawaban or {}
+    qa_list = []
+    used_keys = set()
+    for idx, q in enumerate(questions, start=1):
+        q_id = q.get('id', '')
+        used_keys.add(q_id)
+        val = jawaban.get(q_id, '')
+        is_list = isinstance(val, list)
+        qa_list.append({
+            'no': idx,
+            'id': q_id,
+            'label': q.get('label') or q_id,
+            'tipe': q.get('tipe', 'text'),
+            'value': val,
+            'is_list': is_list,
+        })
+    for k, v in jawaban.items():
+        if k not in used_keys:
+            qa_list.append({
+                'no': len(qa_list) + 1,
+                'id': k,
+                'label': k,
+                'tipe': 'text',
+                'value': v,
+                'is_list': isinstance(v, list),
+            })
+    context = get_admin_full_context(request)
+    context.update({
+        'active_menu': 'formulir',
+        'page_title': f'Detail Respon #{respon.id} - {form_obj.judul}',
+        'respon': respon,
+        'formulir': form_obj,
+        'qa_list': qa_list,
+    })
+    return render(request, 'admin/pages/formulir_respon_detail.html', context)
 
 @admin_required
 def admin_aspirasi_view(request):

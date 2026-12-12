@@ -1,0 +1,174 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Grafik Respon: {{ formulir.judul }} - HIMA PERPAJAKAN UIMANDIRI{% endblock %}
+
+{% block page_heading %}Grafik & Analisis Respon Formulir{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Navigasi -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'admin_formulir' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-navy mb-2">
+        <i class="fa-solid fa-arrow-left"></i> Kembali ke Sistem Formulir
+      </a>
+      <div class="flex flex-wrap items-center gap-2 mb-1">
+        <span class="bg-amber-100 text-amber-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase flex items-center gap-1">
+          <i class="fa-solid fa-chart-pie"></i> Grafik Analisis
+        </span>
+        <span class="bg-blue-50 text-blue-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full">{{ formulir.kategori }}</span>
+        <span class="text-[10px] font-bold {% if formulir.is_active %}bg-emerald-100 text-emerald-800{% else %}bg-slate-100 text-slate-600{% endif %} px-2.5 py-0.5 rounded-full">
+          {% if formulir.is_active %}Aktif{% else %}Ditutup{% endif %}
+        </span>
+      </div>
+      <h2 class="text-xl font-black text-brand-navy">{{ formulir.judul }}</h2>
+      <p class="text-xs text-slate-500 mt-0.5">{{ formulir.deskripsi|default:"Visualisasi grafik statistik seluruh responden yang telah mengisi formulir." }}</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'admin_formulir_respon' formulir.id %}" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 shadow-sm">
+        <i class="fa-solid fa-table-list"></i> Lihat Daftar Respon ({{ analytics.total_respon }})
+      </a>
+      <a href="{% url 'admin_export_formulir_excel' formulir.id %}" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 shadow-sm">
+        <i class="fa-solid fa-file-excel"></i> Download Excel
+      </a>
+    </div>
+  </div>
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+      <div class="text-[10px] font-bold text-slate-400 uppercase">Total Responden</div>
+      <div class="text-2xl font-black text-brand-navy mt-1">{{ analytics.total_respon }} <span class="text-xs font-bold text-slate-400">Orang</span></div>
+    </div>
+    <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+      <div class="text-[10px] font-bold text-slate-400 uppercase">Target Kuota</div>
+      <div class="text-2xl font-black text-slate-700 mt-1">{{ analytics.kuota }} <span class="text-xs font-bold text-slate-400">Target</span></div>
+    </div>
+    <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+      <div class="text-[10px] font-bold text-slate-400 uppercase">Persentase Terisi</div>
+      <div class="text-2xl font-black text-emerald-600 mt-1">{{ analytics.persen_kuota }}%</div>
+    </div>
+    <div class="p-4 bg-white rounded-2xl border border-slate-200 shadow-sm">
+      <div class="text-[10px] font-bold text-slate-400 uppercase">Jumlah Pertanyaan</div>
+      <div class="text-2xl font-black text-blue-700 mt-1">{{ questions|length }} <span class="text-xs font-bold text-slate-400">Butir</span></div>
+    </div>
+  </div>
+
+  <!-- Charts Container -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+      <h3 class="font-black text-sm text-brand-navy flex items-center gap-2">
+        <i class="fa-solid fa-chart-column text-amber-500"></i> Visualisasi Grafik Jawaban Pertanyaan
+      </h3>
+      <span class="text-[11px] text-slate-400">Diagram otomatis berdasarkan pilihan, rating, teks, dan file responden</span>
+    </div>
+
+    <div id="page-fa-charts-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <!-- Rendered by JS -->
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const FORM_ANALYTICS = {{ analytics_json|safe }};
+
+  function renderFormulirAnalyticsPage() {
+    const container = document.getElementById('page-fa-charts-container');
+    if (!container) return;
+    container.innerHTML = '';
+
+    const qStats = (FORM_ANALYTICS && FORM_ANALYTICS.questions_analytics) ? FORM_ANALYTICS.questions_analytics : [];
+    if (qStats.length === 0) {
+      container.innerHTML = '<div class="col-span-2 text-center py-8 text-slate-400 bg-slate-50 rounded-2xl">Belum ada data pertanyaan untuk formulir ini.</div>';
+      return;
+    }
+
+    qStats.forEach((stat, qIdx) => {
+      const card = document.createElement('div');
+      card.className = 'bg-slate-50/50 p-4 rounded-2xl border border-slate-200 space-y-2';
+
+      if (['radio', 'select', 'checkbox', 'rating'].includes(stat.tipe)) {
+        const canvasId = 'page-chart-q-' + qIdx;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <h5 class="font-bold text-xs text-brand-navy">${escapeHtml(stat.label)}</h5>
+            <span class="text-[9px] bg-blue-100 text-blue-800 font-bold px-2 py-0.5 rounded uppercase shrink-0">${escapeHtml(stat.tipe)}</span>
+          </div>
+          <div class="text-[10px] text-slate-400">Total ${stat.total_answers} responden menjawab</div>
+          <div class="h-56 relative bg-white rounded-xl p-2 border border-slate-100"><canvas id="${canvasId}"></canvas></div>
+        `;
+        container.appendChild(card);
+
+        const ctx = document.getElementById(canvasId);
+        if (ctx) {
+          const labels = Object.keys(stat.counts || {});
+          const values = Object.values(stat.counts || {});
+          const palette = ['#002B5C', '#F5C400', '#10B981', '#3B82F6', '#8B5CF6', '#EC4899', '#F97316', '#64748B'];
+          const chartType = (stat.tipe === 'rating' || stat.tipe === 'checkbox') ? 'bar' : 'pie';
+          new Chart(ctx, {
+            type: chartType,
+            data: {
+              labels: labels,
+              datasets: [{
+                label: 'Jumlah Pemilih',
+                data: values,
+                backgroundColor: chartType === 'bar' ? '#002B5C' : palette.slice(0, labels.length),
+                borderRadius: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+              },
+              scales: chartType === 'bar' ? { y: { beginAtZero: true, ticks: { stepSize: 1 } }, x: { grid: { display: false } } } : {}
+            }
+          });
+        }
+      } else if (stat.tipe === 'file') {
+        const filesHtml = (stat.text_answers || []).map(item => `
+          <div class="p-2.5 bg-white rounded-xl border border-slate-100 text-[11px] flex items-center justify-between gap-2">
+            <span class="font-bold text-brand-navy truncate">${escapeHtml(item.nama)}</span>
+            <a href="${escapeHtml(item.jawaban)}" target="_blank" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-lg shrink-0 flex items-center gap-1">
+              <i class="fa-solid fa-file-arrow-down"></i> Buka File
+            </a>
+          </div>
+        `).join('') || '<div class="text-slate-400 text-xs italic p-2">Belum ada file diunggah.</div>';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <h5 class="font-bold text-xs text-brand-navy">${escapeHtml(stat.label)}</h5>
+            <span class="text-[9px] bg-indigo-100 text-indigo-800 font-bold px-2 py-0.5 rounded uppercase shrink-0">FILE UPLOAD</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mb-2">Total ${stat.total_answers} file masuk:</div>
+          <div class="space-y-1.5 max-h-56 overflow-y-auto">${filesHtml}</div>
+        `;
+        container.appendChild(card);
+      } else {
+        const answersHtml = (stat.text_answers || []).map(item => `
+          <div class="p-2.5 bg-white rounded-xl border border-slate-100 text-[11px]">
+            <strong class="text-brand-navy">${escapeHtml(item.nama)}:</strong>
+            <span class="text-slate-600 italic">"${escapeHtml(item.jawaban)}"</span>
+          </div>
+        `).join('') || '<div class="text-slate-400 text-xs italic p-2">Belum ada jawaban teks masuk.</div>';
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <h5 class="font-bold text-xs text-brand-navy">${escapeHtml(stat.label)}</h5>
+            <span class="text-[9px] bg-slate-200 text-slate-700 font-bold px-2 py-0.5 rounded uppercase shrink-0">TEKS BEBAS</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mb-2">Total ${stat.total_answers} respon teks:</div>
+          <div class="space-y-1.5 max-h-56 overflow-y-auto">${answersHtml}</div>
+        `;
+        container.appendChild(card);
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', renderFormulirAnalyticsPage);
+</script>
+{% endblock %}

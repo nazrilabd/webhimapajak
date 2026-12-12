@@ -1,0 +1,110 @@
+{% extends 'admin/base.html' %}
+
+{% block title %}Daftar Respon: {{ formulir.judul }} - HIMA PERPAJAKAN UIMANDIRI{% endblock %}
+
+{% block page_heading %}Daftar Respon Formulir{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Navigasi -->
+  <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'admin_formulir' %}" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-brand-navy mb-2">
+        <i class="fa-solid fa-arrow-left"></i> Kembali ke Sistem Formulir
+      </a>
+      <div class="flex flex-wrap items-center gap-2 mb-1">
+        <span class="bg-blue-100 text-blue-900 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase flex items-center gap-1">
+          <i class="fa-solid fa-table-list"></i> Respon Masuk
+        </span>
+        <span class="bg-slate-100 text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">{{ formulir.kategori }}</span>
+        <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2.5 py-0.5 rounded-full font-mono">{{ response_rows|length }} / {{ formulir.kuota }} Respon</span>
+      </div>
+      <h2 class="text-xl font-black text-brand-navy">{{ formulir.judul }}</h2>
+      <p class="text-xs text-slate-500 mt-0.5">{{ formulir.deskripsi|default:"Seluruh jawaban responden yang masuk pada formulir ini." }}</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'admin_formulir_grafik' formulir.id %}" class="px-4 py-2.5 bg-brand-yellow hover:bg-brand-yellowHover text-brand-navy font-black text-xs rounded-xl transition flex items-center gap-1.5 shadow-sm">
+        <i class="fa-solid fa-chart-pie"></i> Lihat Grafik Respon
+      </a>
+      <a href="{% url 'admin_export_formulir_excel' formulir.id %}" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition flex items-center gap-1.5 shadow-sm">
+        <i class="fa-solid fa-file-excel"></i> Download Excel
+      </a>
+    </div>
+  </div>
+
+  <!-- Tabel Respon -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div>
+        <div class="font-black text-sm text-brand-navy">Data Jawaban Responden</div>
+        <p class="text-xs text-slate-400">Menampilkan kolom sesuai pertanyaan yang dikonfigurasi pada formulir.</p>
+      </div>
+      <input type="text" id="search-respon-page" onkeyup="filterResponPageTable()" placeholder="Cari jawaban responden..." class="px-3 py-2 border border-slate-200 rounded-xl text-xs w-full sm:w-64">
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs text-slate-700">
+        <thead class="bg-slate-50 font-bold uppercase text-[10px] text-slate-500 border-b border-slate-200">
+          <tr>
+            <th class="py-3 px-4 whitespace-nowrap">No</th>
+            <th class="py-3 px-4 whitespace-nowrap">Tanggal</th>
+            {% for q in questions %}
+            <th class="py-3 px-4 min-w-[140px]">{{ q.label|default:q.id }}</th>
+            {% endfor %}
+            <th class="py-3 px-4 text-center whitespace-nowrap">Status</th>
+            <th class="py-3 px-4 text-center whitespace-nowrap">Aksi</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for row in response_rows %}
+          <tr class="hover:bg-slate-50 transition respon-page-row" data-search="{{ row.search_blob }}">
+            <td class="py-3 px-4 font-mono text-slate-400">{{ forloop.counter }}</td>
+            <td class="py-3 px-4 text-slate-400 whitespace-nowrap">{{ row.respon.created_at|date:"d/m/Y H:i" }}</td>
+            {% for cell in row.cells %}
+            <td class="py-3 px-4">
+              {% if cell.tipe == 'file' and cell.value %}
+              <a href="{{ cell.value }}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-lg text-[11px]">
+                <i class="fa-solid fa-file-arrow-down"></i> Buka File
+              </a>
+              {% elif cell.value %}
+              <span class="line-clamp-2">{{ cell.value }}</span>
+              {% else %}
+              <span class="text-slate-300">-</span>
+              {% endif %}
+            </td>
+            {% endfor %}
+            <td class="py-3 px-4 text-center">
+              <span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">{{ row.respon.status }}</span>
+            </td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              <a href="{% url 'admin_respon_detail' row.respon.id %}" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-800 font-bold text-[11px] rounded-lg border border-blue-200 transition">
+                <i class="fa-solid fa-eye"></i> Detail
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="{{ questions|length|add:4 }}" class="text-center py-8 text-slate-400">
+              Belum ada respon masuk untuk formulir ini.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function filterResponPageTable() {
+    const q = (document.getElementById('search-respon-page').value || '').toLowerCase();
+    document.querySelectorAll('.respon-page-row').forEach(r => {
+      const text = r.getAttribute('data-search') || '';
+      r.style.display = text.includes(q) ? '' : 'none';
+    });
+  }
+</script>
+{% endblock %}

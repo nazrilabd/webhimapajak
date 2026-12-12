@@ -370,6 +370,13 @@
               Kotak teks panjang (paragraf bebas).
             </div>
           `;
+        } else if (q.tipe === 'file') {
+          optionsHtml = `
+            <div class="bg-indigo-50/60 p-2.5 rounded-xl border border-indigo-100 text-[11px] text-indigo-900 flex items-center gap-2">
+              <i class="fa-solid fa-file-arrow-up text-indigo-600"></i>
+              <span>Input Upload File (Responden dapat mengunggah dokumen, PDF, atau gambar).</span>
+            </div>
+          `;
         } else {
           optionsHtml = `
             <div class="bg-slate-50 p-2 rounded-xl border border-slate-100 text-[11px] text-slate-400 italic">
@@ -392,6 +399,7 @@
                 <option value="checkbox" ${q.tipe === 'checkbox' ? 'selected' : ''}>Kotak Centang (Multi-select)</option>
                 <option value="select" ${q.tipe === 'select' ? 'selected' : ''}>Dropdown Pilihan</option>
                 <option value="rating" ${q.tipe === 'rating' ? 'selected' : ''}>Skala Rating (1-5 ⭐)</option>
+                <option value="file" ${q.tipe === 'file' ? 'selected' : ''}>Upload File / Dokumen</option>
               </select>
               <button type="button" onclick="moveQuestion(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="text-slate-400 hover:text-slate-700 disabled:opacity-30 px-1"><i class="fa-solid fa-arrow-up"></i></button>
               <button type="button" onclick="moveQuestion(${idx}, 1)" ${idx === currentQuestions.length - 1 ? 'disabled' : ''} class="text-slate-400 hover:text-slate-700 disabled:opacity-30 px-1"><i class="fa-solid fa-arrow-down"></i></button>

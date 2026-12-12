@@ -307,3 +307,92 @@ class FormulirExcelExportTests(TestCase):
         row_values = [cell.value for cell in ws[2]]
         self.assertIn('Pelatihan Brevet Pajak: Batch 1', row_values)
         self.assertIn('Siti Rahmawati', row_values)
+
+
+class FormulirDynamicFieldsAndPagesTests(TestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(
+            username='admin_gform',
+            email='admingform@example.com',
+            password='password123',
+        )
+        self.formulir = FormulirOnline.objects.create(
+            judul='Formulir Custom Admin Only',
+            slug='formulir-custom-admin-only',
+            deskripsi='Hanya pertanyaan dari admin.',
+            kuota=20,
+            pertanyaan=[
+                {
+                    'id': 'q_pilihan',
+                    'label': 'Pilihan Sesi',
+                    'tipe': 'radio',
+                    'required': True,
+                    'options': ['Pagi', 'Siang'],
+                },
+                {
+                    'id': 'q_dokumen',
+                    'label': 'Upload KTM',
+                    'tipe': 'file',
+                    'required': True,
+                    'options': [],
+                },
+            ],
+            is_active=True,
+        )
+
+    def test_user_form_does_not_add_hardcoded_fields(self):
+        res = self.client.get(reverse('formulir_detail', kwargs={'pk': self.formulir.id}))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode('utf-8')
+        form_start = html.index('<form id="dedicated-gform"')
+        form_end = html.index('</form>', form_start)
+        form_html = html[form_start:form_end]
+        self.assertNotIn('name="nama_lengkap"', form_html)
+        self.assertNotIn('name="nim"', form_html)
+        self.assertNotIn('name="prodi_fakultas"', form_html)
+        self.assertNotIn('name="no_whatsapp"', form_html)
+        self.assertNotIn('name="berkas"', form_html)
+        self.assertNotIn('name="catatan"', form_html)
+        self.assertIn("q.tipe === 'file'", html)
+
+    def test_submit_only_admin_questions_with_file_input(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        uploaded = SimpleUploadedFile('ktm.pdf', b'%PDF-1.4 test content', content_type='application/pdf')
+        res = self.client.post(
+            reverse('api_submit_formulir'),
+            {
+                'form_id': self.formulir.id,
+                'jawaban_json': '{"q_pilihan": "Pagi"}',
+                'q_dokumen': uploaded,
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data['status'], 'success')
+        respon = ResponFormulir.objects.get(id=data['respon_id'])
+        self.assertEqual(respon.jawaban.get('q_pilihan'), 'Pagi')
+        self.assertTrue(respon.jawaban.get('q_dokumen'))
+
+    def test_admin_grafik_and_respon_dedicated_pages(self):
+        respon = ResponFormulir.objects.create(
+            formulir=self.formulir,
+            jawaban={'q_pilihan': 'Siang', 'q_dokumen': '/media/hima/ktm.pdf'},
+        )
+        # Unauthenticated should redirect to login
+        self.assertEqual(
+            self.client.get(reverse('admin_formulir_grafik', kwargs={'pk': self.formulir.id})).status_code,
+            302,
+        )
+        self.client.force_login(self.admin_user)
+        grafik_res = self.client.get(reverse('admin_formulir_grafik', kwargs={'pk': self.formulir.id}))
+        self.assertEqual(grafik_res.status_code, 200)
+        self.assertIn('Formulir Custom Admin Only', grafik_res.content.decode('utf-8'))
+
+        respon_res = self.client.get(reverse('admin_formulir_respon', kwargs={'pk': self.formulir.id}))
+        self.assertEqual(respon_res.status_code, 200)
+        self.assertIn('Siang', respon_res.content.decode('utf-8'))
+
+        detail_res = self.client.get(reverse('admin_respon_detail', kwargs={'pk': respon.id}))
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertIn('Pilihan Sesi', detail_res.content.decode('utf-8'))
+        self.assertIn('Upload KTM', detail_res.content.decode('utf-8'))
