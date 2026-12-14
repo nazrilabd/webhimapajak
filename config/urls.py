@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import path
-from core.seo import robots_txt_view, sitemap_xml_view
+from core.seo import favicon_ico_view, robots_txt_view, sitemap_xml_view
 from core.views import (
     home_view, profil_view, struktur_view, struktur_divisi_detail_view, anggota_view, arsip_view,
     proker_view, anggaran_view, berita_view, galeri_view, formulir_view, formulir_detail_view,
@@ -40,6 +40,7 @@ urlpatterns = [
     path('django-admin/', admin.site.urls),
     path('robots.txt', robots_txt_view, name='robots_txt'),
     path('sitemap.xml', sitemap_xml_view, name='sitemap_xml'),
+    path('favicon.ico', favicon_ico_view, name='favicon_ico'),
 
     # Main views & Public portal pages
     path('', home_view, name='home'),

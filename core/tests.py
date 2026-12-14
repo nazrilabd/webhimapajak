@@ -122,6 +122,17 @@ class SEOTests(TestCase):
                 html,
             )
 
+    def test_favicon_ico_and_crawlable_icon_links(self):
+        response = self.client.get('/favicon.ico')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'image/x-icon')
+
+        home_resp = self.client.get(reverse('home'))
+        html = home_resp.content.decode('utf-8')
+        self.assertNotIn('data:image/svg+xml', html)
+        self.assertIn('href="/favicon.ico"', html)
+        self.assertRegex(html, r'favicon-48x48(\.[a-f0-9]+)?\.png')
+
 
 class FormulirQuotaTests(TestCase):
     def setUp(self):

@@ -1,11 +1,12 @@
 import os
 from xml.sax.saxutils import escape
 
-from django.http import HttpResponse
+from django.conf import settings
+from django.http import FileResponse, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Berita, DivisiStruktur, FormulirOnline
+from .models import Berita, DivisiStruktur, FormulirOnline, OrganizationProfile
 
 
 def get_site_base_url(request):
@@ -119,3 +120,20 @@ def sitemap_xml_view(request):
     response = HttpResponse("\n".join(xml_parts), content_type="application/xml; charset=utf-8")
     response["Cache-Control"] = "public, max-age=1800, s-maxage=3600, stale-while-revalidate=7200"
     return response
+
+
+def favicon_ico_view(request):
+    """Serve /favicon.ico untuk crawler mesin pencari (Googlebot) agar ikon situs tidak kosong."""
+    profile = OrganizationProfile.objects.first()
+    if profile and profile.get_logo():
+        logo_url = profile.get_logo()
+        if logo_url.startswith(('http://', 'https://', '/')):
+            return HttpResponseRedirect(logo_url)
+
+    ico_path = settings.BASE_DIR / 'static' / 'img' / 'favicon.ico'
+    if ico_path.exists():
+        response = FileResponse(open(ico_path, 'rb'), content_type='image/x-icon')
+        response['Cache-Control'] = 'public, max-age=86400, s-maxage=604800'
+        return response
+
+    return HttpResponse(status=404)
